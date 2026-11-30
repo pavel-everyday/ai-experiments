@@ -1,6 +1,8 @@
 // ─── ADAPTERS LAYER ───────────────────────────────────────────
 // Только общение с Telegram Bot API. Никакой логики бота.
 export const telegramAdapter = {
+  offset: 0, // id следующего апдейта, который мы ещё не видели
+
   async callApi(method, params = {}) {
     // Токен читаем тут, а не при импорте: .env загружается в index.mjs позже импортов
     const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -16,9 +18,12 @@ export const telegramAdapter = {
     return data.result;
   },
 
-  // Long polling: Telegram держит запрос до 30 сек, пока нет новых апдейтов
-  getUpdates(offset) {
-    return this.callApi('getUpdates', { offset, timeout: 30 });
+  // Long polling: Telegram держит запрос до 30 сек, пока нет новых апдейтов.
+  // Возвращает сообщения из новых апдейтов и помечает апдейты как обработанные.
+  async getMessages() {
+    const updates = await this.callApi('getUpdates', { offset: this.offset, timeout: 30 });
+    if (updates.length) this.offset = updates.at(-1).update_id + 1;
+    return updates.map((u) => u.message).filter(Boolean);
   },
 
   sendMessage(chatId, text) {

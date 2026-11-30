@@ -1,26 +1,19 @@
 import { telegramAdapter } from '../adapters/telegramAdapter.mjs';
+import { sleep } from '../utils/sleep.mjs';
 
 // ─── APPLICATION LAYER ────────────────────────────────────────
 // Логика бота: какие апдейты брать и что отвечать.
 export const applicationLayer = {
-  offset: 0, // id следующего апдейта, который мы ещё не видели
-
-  // Забирает новые апдейты и возвращает только текстовые сообщения
+  // Бизнес-правило: отвечаем только на текстовые сообщения
   async getNewMessages() {
-    const updates = await telegramAdapter.getUpdates(this.offset);
-    const messages = [];
-
-    for (const update of updates) {
-      this.offset = update.update_id + 1; // помечаем апдейт как обработанный
-      const msg = update.message;
-      if (msg?.text) messages.push(msg);
-    }
-    return messages;
+    const messages = await telegramAdapter.getMessages();
+    return messages.filter((msg) => msg.text);
   },
 
-  // Бизнес-правило: повторяем текст пользователя
+  // Бизнес-правило: повторяем текст пользователя через 5 сек
   async replyTo(msg) {
     const reply = `ха-ха я повторяю за тобой: ${msg.text}`;
+    await sleep(5000);
     await telegramAdapter.sendMessage(msg.chat.id, reply);
   },
 };

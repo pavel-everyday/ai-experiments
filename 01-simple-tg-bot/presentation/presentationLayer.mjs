@@ -1,6 +1,5 @@
 import { applicationLayer } from '../application/applicationLayer.mjs';
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+import { sleep } from '../utils/sleep.mjs';
 
 // ─── PRESENTATION LAYER ───────────────────────────────────────
 // Запуск, цикл опроса, вывод в консоль, обработка ошибок.
