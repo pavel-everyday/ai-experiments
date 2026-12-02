@@ -1,0 +1,28 @@
+import { Hono } from 'hono';
+import { serve } from '@hono/node-server';
+import { env } from '../../config/env.mjs';
+import { healthCheckRoutes } from './healthCheckRoutes.mjs';
+import { telegramWebhookRoutes } from '../telegram-webhook/telegramWebhookRoutes.mjs';
+import { telegramBotStartup } from '../telegram-webhook/telegramBotStartup.mjs';
+
+// ─── PRESENTATION: HTTP SERVER ────────────────────────────────
+// Только обвязка Hono: подключение групп роутов, 404, порт. Логики нет.
+export const httpServer = {
+  createApp() {
+    const app = new Hono();
+
+    app.route('/', healthCheckRoutes); //        → GET  /ping
+    app.route('/telegram', telegramWebhookRoutes); // → POST /telegram/webhook
+
+    app.notFound((c) => c.json({ error: 'not found' }, 404));
+    return app;
+  },
+
+  start() {
+    serve({ fetch: this.createApp().fetch, port: env.port }, (info) => {
+      console.log(`Сервер: http://localhost:${info.port}  (GET /ping)`);
+      // Порт уже слушается — можно говорить Telegram, куда слать апдейты
+      telegramBotStartup.run();
+    });
+  },
+};
