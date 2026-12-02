@@ -1,3 +1,4 @@
+import { unknownCommandService } from '../../application/unknownCommandService.mjs';
 import { pingCommand } from './pingCommand.mjs';
 
 // ─── PRESENTATION: TELEGRAM COMMAND ROUTER ────────────────────
@@ -18,10 +19,11 @@ export const telegramCommandRouter = {
     const [rawName, ...args] = message.text.trim().split(/\s+/);
     const name = rawName.slice(1).split('@')[0].toLowerCase();
 
-    const command = COMMANDS.find((cmd) => cmd.name === name);
-    if (!command) return console.log(`Неизвестная команда: /${name}`);
+    console.log(`${message.from?.username ?? message.chat.id}: ${message.text}`);
 
-    console.log(`${message.from?.username ?? message.chat.id}: /${name}`);
+    const command = COMMANDS.find((cmd) => cmd.name === name);
+    if (!command) return unknownCommandService.replyUnknown(message.chat.id, name, this.getCommandMenu());
+
     await command.handle(message, args);
   },
 };

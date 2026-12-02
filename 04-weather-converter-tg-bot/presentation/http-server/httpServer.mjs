@@ -14,7 +14,13 @@ export const httpServer = {
     app.route('/', healthCheckRoutes); //        → GET  /ping
     app.route('/telegram', telegramWebhookRoutes); // → POST /telegram/webhook
 
+    // Неизвестный путь или метод
     app.notFound((c) => c.json({ error: 'not found' }, 404));
+    // Непойманная ошибка в роуте: логируем, наружу детали не отдаём
+    app.onError((err, c) => {
+      console.error(`Ошибка ${c.req.method} ${c.req.path}:`, err.message);
+      return c.json({ error: 'internal server error' }, 500);
+    });
     return app;
   },
 
