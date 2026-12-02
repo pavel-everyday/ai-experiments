@@ -10,6 +10,7 @@ Person(dev, "Разработчик", "Проверяет сервер")
 System_Ext(telegram, "Telegram", "Bot API")
 System_Ext(tunnel, "Cloudflare Tunnel", "cloudflared, только dev: публичный HTTPS → localhost")
 System_Ext(weatherApi, "WeatherAPI.com", "current.json")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v1/latest")
 
 System_Boundary(botSystem, "Weather Bot") {
   Container(server, "Bot server", "Node.js 20, Hono", "HTTP-сервер + логика бота, 3 слоя")
@@ -21,6 +22,7 @@ Rel(telegram, tunnel, "POST /telegram/webhook", "HTTPS")
 Rel(tunnel, server, "Проксирует", "HTTP :3000")
 Rel(server, telegram, "sendMessage, setWebhook, setMyCommands", "HTTPS")
 Rel(server, weatherApi, "Текущая погода", "HTTPS / JSON")
+Rel(server, frankfurter, "Курс → USD", "HTTPS / JSON")
 Rel(server, env, "Читает при старте")
 Rel(dev, server, "GET /ping", "HTTP")
 

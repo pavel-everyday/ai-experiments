@@ -5,7 +5,7 @@ Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-s
 Запуск: `npm start` (или `npm run dev`). `npm run tunnel` — публичный HTTPS через cloudflared.
 Переменные в `.env` (пример `.env.example`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com).
 
-Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`, `/weather <город>`. Неизвестная команда → список доступных.
+Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`, `/weather <город>` (weatherapi.com), `/convert <сумма> <валюта>` → USD (frankfurter.dev, без ключа). Неизвестная команда → список доступных.
 
 ## Архитектура: Separation of Concerns + 3 слоя (без инверсии зависимостей)
 

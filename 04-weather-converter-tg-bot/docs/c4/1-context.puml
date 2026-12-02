@@ -7,15 +7,17 @@ title Weather Bot — C4 Context
 Person(user, "Пользователь", "Пишет боту в Telegram")
 Person(dev, "Разработчик", "Проверяет, жив ли сервер")
 
-System(bot, "Weather Bot", "Отвечает на /ping, /weather <город>")
+System(bot, "Weather Bot", "Отвечает на /ping, /weather <город>, /convert <сумма> <валюта>")
 
 System_Ext(telegram, "Telegram", "Мессенджер + Bot API")
 System_Ext(weatherApi, "WeatherAPI.com", "Данные о погоде")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ, без ключа")
 
 Rel(user, telegram, "Пишет команды", "/weather Москва")
 Rel(telegram, bot, "Вебхук: новые сообщения", "HTTPS POST")
 Rel(bot, telegram, "Ответы бота", "HTTPS")
 Rel(bot, weatherApi, "Погода по городу", "HTTPS / JSON")
+Rel(bot, frankfurter, "Конвертация в USD", "HTTPS / JSON")
 Rel(dev, bot, "GET /ping", "HTTP")
 
 SHOW_LEGEND()
