@@ -3,9 +3,9 @@
 Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-server`), Node 20.12+, ES-модули `.mjs`.
 
 Запуск: `npm start` (или `npm run dev`). `npm run tunnel` — публичный HTTPS через cloudflared.
-Переменные в `.env` (пример `.env.example`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`.
+Переменные в `.env` (пример `.env.example`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com).
 
-Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`.
+Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`, `/weather <город>`. Неизвестная команда → список доступных.
 
 ## Архитектура: Separation of Concerns + 3 слоя (без инверсии зависимостей)
 
@@ -37,12 +37,27 @@ adapters/<service>Adapter.mjs                     fetch к внешнему API,
 | `application` | бизнес-логика: что ответить, какие данные получить | не пишет в консоль, не знает HTTP/Hono и формат API |
 | `adapters` | `fetch`, URL, токен, ошибки внешнего API | никакой логики бота |
 
+Диаграммы C4 (PlantUML, C4-PlantUML): `docs/c4/1-context.puml`, `2-container.puml`, `3-component.puml`. Новый компонент/команда → обновить `3-component.puml`.
+
 ## Как добавить команду
 
 1. `application/<name>CommandService.mjs` — логика ответа.
 2. `presentation/telegram-commands/<name>Command.mjs` — `{ name, description, handle(message, args) }`, вызывает сервис.
 3. Добавить в `COMMANDS` в `telegramCommandRouter.mjs`. Меню в Telegram обновится само при старте.
-4. Новый внешний API (например погода) → новый `adapters/<service>Adapter.mjs`.
+4. Новый внешний API → новый `adapters/<service>Adapter.mjs` (пример: `weatherApiAdapter.mjs`).
+
+## Ошибки команд
+
+```
+adapter: бросает Error, в err.code — код ошибки API
+   ↓
+application (*CommandService): ожидаемые ошибки (нет города) → понятный ответ пользователю
+                               остальное → throw дальше
+   ↓
+telegramCommandRouter: try/catch вокруг любой команды → лог + commandErrorService.replyUnexpectedError()
+```
+
+В командах свой try/catch для непредвиденных ошибок не писать — их ловит router.
 
 ## Правила
 

@@ -1,9 +1,11 @@
 import { unknownCommandService } from '../../application/unknownCommandService.mjs';
+import { commandErrorService } from '../../application/commandErrorService.mjs';
 import { pingCommand } from './pingCommand.mjs';
+import { weatherCommand } from './weatherCommand.mjs';
 
 // ─── PRESENTATION: TELEGRAM COMMAND ROUTER ────────────────────
 // Апдейт → нужная команда. Новая команда = новый файл *Command.mjs + строка в COMMANDS.
-const COMMANDS = [pingCommand];
+const COMMANDS = [pingCommand, weatherCommand];
 
 export const telegramCommandRouter = {
   // Для меню команд в Telegram (setMyCommands)
@@ -24,6 +26,12 @@ export const telegramCommandRouter = {
     const command = COMMANDS.find((cmd) => cmd.name === name);
     if (!command) return unknownCommandService.replyUnknown(message.chat.id, name, this.getCommandMenu());
 
-    await command.handle(message, args);
+    try {
+      await command.handle(message, args);
+    } catch (err) {
+      // Непредвиденная ошибка любой команды → лог + общий ответ пользователю
+      console.error(`Ошибка команды /${name}:`, err.message);
+      await commandErrorService.replyUnexpectedError(message.chat.id);
+    }
   },
 };

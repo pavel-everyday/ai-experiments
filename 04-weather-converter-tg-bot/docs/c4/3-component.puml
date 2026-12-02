@@ -1,0 +1,75 @@
+@startuml 3-component
+' C4 уровень 3 — Component: что внутри Bot server.
+' Три слоя, стрелки только вниз: presentation → application → adapters.
+' config/env.mjs не нарисован — его читают все слои.
+!include <C4/C4_Component>
+
+title Weather Bot — C4 Component (Bot server)
+
+System_Ext(telegramIn, "Telegram", "Шлёт апдейты")
+Person(dev, "Разработчик")
+System_Ext(telegramApi, "Telegram Bot API")
+System_Ext(weatherApi, "WeatherAPI.com")
+
+Container_Boundary(server, "Bot server [Node.js + Hono]") {
+
+  Boundary(presentation, "PRESENTATION — вход: HTTP, вебхук, команды") {
+    Component(httpServer, "httpServer", "Hono app", "Роуты, 404 / 500, порт")
+    Component(webhookRoutes, "telegramWebhookRoutes", "Hono routes", "POST /telegram/webhook + проверка секрета")
+    Component(healthRoutes, "healthCheckRoutes", "Hono routes", "GET /ping")
+    Component(startup, "telegramBotStartup", "При старте", "Вебхук + меню команд")
+    Component(router, "telegramCommandRouter", "Реестр COMMANDS", "Апдейт → команда, try/catch для всех команд")
+    Component(weatherCmd, "weatherCommand", "Команда", "/weather <город>")
+    Component(pingCmd, "pingCommand", "Команда", "/ping")
+  }
+
+  Boundary(application, "APPLICATION — логика: что ответить") {
+    Component(weatherSvc, "weatherCommandService", "Service", "Погода, «нет города»")
+    Component(pingSvc, "pingCommandService", "Service", "Ответ pong")
+    Component(unknownSvc, "unknownCommandService", "Service", "Список команд")
+    Component(errorSvc, "commandErrorService", "Service", "«Что-то пошло не так»")
+    Component(setupSvc, "telegramBotSetupService", "Service", "setWebhook, setMyCommands")
+    Component(healthSvc, "healthCheckService", "Service", "pong + uptime")
+  }
+
+  Boundary(adapters, "ADAPTERS — вызовы внешних API") {
+    Component(weatherAdapter, "weatherApiAdapter", "fetch", "current.json?lang=ru")
+    Component(telegramAdapter, "telegramBotApiAdapter", "fetch", "sendMessage, setWebhook, setMyCommands")
+  }
+}
+
+' вход
+Rel_D(telegramIn, httpServer, "HTTPS POST")
+Rel_D(dev, httpServer, "GET /ping")
+
+' presentation
+Rel_D(httpServer, webhookRoutes, "/telegram/*")
+Rel_D(httpServer, healthRoutes, "/ping")
+Rel_D(httpServer, startup, "При старте")
+Rel_D(webhookRoutes, router, "Секрет OK")
+Rel_L(startup, router, "Меню команд")
+Rel_D(router, weatherCmd, "/weather")
+Rel_D(router, pingCmd, "/ping")
+
+' presentation → application
+Rel_D(weatherCmd, weatherSvc, "replyWeather()")
+Rel_D(pingCmd, pingSvc, "replyPong()")
+Rel_D(router, unknownSvc, "Нет команды")
+Rel_D(router, errorSvc, "Ошибка команды")
+Rel_D(startup, setupSvc, "registerWebhook(), publishCommandMenu()")
+Rel_D(healthRoutes, healthSvc, "getStatus()")
+
+' application → adapters
+Rel_D(weatherSvc, weatherAdapter, "getCurrentWeather()")
+Rel_D(weatherSvc, telegramAdapter, "sendMessage()")
+Rel_D(pingSvc, telegramAdapter, "sendMessage()")
+Rel_D(unknownSvc, telegramAdapter, "sendMessage()")
+Rel_D(errorSvc, telegramAdapter, "sendMessage()")
+Rel_D(setupSvc, telegramAdapter, "setWebhook(), setMyCommands()")
+
+' adapters → внешние системы
+Rel_D(weatherAdapter, weatherApi, "HTTPS / JSON")
+Rel_D(telegramAdapter, telegramApi, "HTTPS")
+
+SHOW_LEGEND()
+@enduml

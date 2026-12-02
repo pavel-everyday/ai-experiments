@@ -1,0 +1,28 @@
+@startuml 2-container
+' C4 уровень 2 — Container: из чего состоит система
+!include <C4/C4_Container>
+
+title Weather Bot — C4 Container
+
+Person(user, "Пользователь", "Пишет боту в Telegram")
+Person(dev, "Разработчик", "Проверяет сервер")
+
+System_Ext(telegram, "Telegram", "Bot API")
+System_Ext(tunnel, "Cloudflare Tunnel", "cloudflared, только dev: публичный HTTPS → localhost")
+System_Ext(weatherApi, "WeatherAPI.com", "current.json")
+
+System_Boundary(botSystem, "Weather Bot") {
+  Container(server, "Bot server", "Node.js 20, Hono", "HTTP-сервер + логика бота, 3 слоя")
+  ContainerDb(env, ".env", "Файл", "Токен, секрет вебхука, ключ WeatherAPI")
+}
+
+Rel(user, telegram, "Команды")
+Rel(telegram, tunnel, "POST /telegram/webhook", "HTTPS")
+Rel(tunnel, server, "Проксирует", "HTTP :3000")
+Rel(server, telegram, "sendMessage, setWebhook, setMyCommands", "HTTPS")
+Rel(server, weatherApi, "Текущая погода", "HTTPS / JSON")
+Rel(server, env, "Читает при старте")
+Rel(dev, server, "GET /ping", "HTTP")
+
+SHOW_LEGEND()
+@enduml
