@@ -7,7 +7,7 @@ title Weather Bot — C4 Context
 Person(user, "Пользователь", "Пишет боту в Telegram")
 Person(dev, "Разработчик", "Проверяет, жив ли сервер")
 
-System(bot, "Weather Bot", "Отвечает на /ping, /weather <город>, /convert <сумма> <валюта>")
+System(bot, "Weather Bot", "Отвечает на /ping, /weather <город>, /convert <сумма> <валюта>, /zogzog")
 
 System_Ext(telegram, "Telegram", "Мессенджер + Bot API")
 System_Ext(weatherApi, "WeatherAPI.com", "Данные о погоде")

@@ -22,11 +22,13 @@ Container_Boundary(server, "Bot server [Node.js + Hono]") {
     Component(router, "telegramCommandRouter", "Реестр COMMANDS", "Апдейт → команда, try/catch для всех команд")
     Component(weatherCmd, "weatherCommand", "Команда", "/weather <город>")
     Component(pingCmd, "pingCommand", "Команда", "/ping")
+    Component(zogzogCmd, "zogzogCommand", "Команда", "/zogzog")
     Component(convertCmd, "convertCommand", "Команда", "/convert <сумма> <валюта>")
   }
 
   Boundary(application, "APPLICATION — логика: что ответить") {
     Component(weatherSvc, "weatherCommandService", "Service", "Погода, «нет города»")
+    Component(zogzogSvc, "zogzogCommandService", "Service", "Случайный звук, без повтора подряд")
     Component(convertSvc, "convertCommandService", "Service", "Проверка суммы и кода, «нет валюты»")
     Component(pingSvc, "pingCommandService", "Service", "Ответ pong")
     Component(unknownSvc, "unknownCommandService", "Service", "Список команд")
@@ -38,7 +40,8 @@ Container_Boundary(server, "Bot server [Node.js + Hono]") {
   Boundary(adapters, "ADAPTERS — вызовы внешних API") {
     Component(weatherAdapter, "weatherApiAdapter", "fetch", "current.json?lang=ru")
     Component(frankfurterAdapter, "frankfurterApiAdapter", "fetch", "latest?amount&base&symbols")
-    Component(telegramAdapter, "telegramBotApiAdapter", "fetch", "sendMessage, setWebhook, setMyCommands")
+    Component(soundLibraryAdapter, "zogzogSoundLibraryAdapter", "fs", "sounds.json + mp3")
+    Component(telegramAdapter, "telegramBotApiAdapter", "fetch", "sendMessage, sendAudio (кэш file_id), setWebhook, setMyCommands")
   }
 }
 
@@ -55,11 +58,13 @@ Rel_L(startup, router, "Меню команд")
 Rel_D(router, weatherCmd, "/weather")
 Rel_D(router, pingCmd, "/ping")
 Rel_D(router, convertCmd, "/convert")
+Rel_D(router, zogzogCmd, "/zogzog")
 
 ' presentation → application
 Rel_D(weatherCmd, weatherSvc, "replyWeather()")
 Rel_D(pingCmd, pingSvc, "replyPong()")
 Rel_D(convertCmd, convertSvc, "replyConversion()")
+Rel_D(zogzogCmd, zogzogSvc, "replyRandomSound()")
 Rel_D(router, unknownSvc, "Нет команды")
 Rel_D(router, errorSvc, "Ошибка команды")
 Rel_D(startup, setupSvc, "registerWebhook(), publishCommandMenu()")
@@ -71,6 +76,8 @@ Rel_D(weatherSvc, telegramAdapter, "sendMessage()")
 Rel_D(pingSvc, telegramAdapter, "sendMessage()")
 Rel_D(convertSvc, frankfurterAdapter, "convert()")
 Rel_D(convertSvc, telegramAdapter, "sendMessage()")
+Rel_D(zogzogSvc, soundLibraryAdapter, "getAll()")
+Rel_D(zogzogSvc, telegramAdapter, "sendAudio()")
 Rel_D(unknownSvc, telegramAdapter, "sendMessage()")
 Rel_D(errorSvc, telegramAdapter, "sendMessage()")
 Rel_D(setupSvc, telegramAdapter, "setWebhook(), setMyCommands()")

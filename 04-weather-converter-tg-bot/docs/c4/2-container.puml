@@ -15,6 +15,7 @@ System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v1/latest")
 System_Boundary(botSystem, "Weather Bot") {
   Container(server, "Bot server", "Node.js 20, Hono", "HTTP-сервер + логика бота, 3 слоя")
   ContainerDb(env, ".env", "Файл", "Токен, секрет вебхука, ключ WeatherAPI")
+  ContainerDb(sounds, "assets/zogzog-sounds", "mp3 + sounds.json", "Звуки для /zogzog")
 }
 
 Rel(user, telegram, "Команды")
@@ -24,6 +25,7 @@ Rel(server, telegram, "sendMessage, setWebhook, setMyCommands", "HTTPS")
 Rel(server, weatherApi, "Текущая погода", "HTTPS / JSON")
 Rel(server, frankfurter, "Курс → USD", "HTTPS / JSON")
 Rel(server, env, "Читает при старте")
+Rel(server, sounds, "Читает mp3")
 Rel(dev, server, "GET /ping", "HTTP")
 
 SHOW_LEGEND()

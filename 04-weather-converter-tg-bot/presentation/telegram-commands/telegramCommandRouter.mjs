@@ -3,10 +3,11 @@ import { commandErrorService } from '../../application/commandErrorService.mjs';
 import { pingCommand } from './pingCommand.mjs';
 import { weatherCommand } from './weatherCommand.mjs';
 import { convertCommand } from './convertCommand.mjs';
+import { zogzogCommand } from './zogzogCommand.mjs';
 
 // ─── PRESENTATION: TELEGRAM COMMAND ROUTER ────────────────────
 // Апдейт → нужная команда. Новая команда = новый файл *Command.mjs + строка в COMMANDS.
-const COMMANDS = [pingCommand, weatherCommand, convertCommand];
+const COMMANDS = [pingCommand, weatherCommand, convertCommand, zogzogCommand];
 
 export const telegramCommandRouter = {
   // Для меню команд в Telegram (setMyCommands)
