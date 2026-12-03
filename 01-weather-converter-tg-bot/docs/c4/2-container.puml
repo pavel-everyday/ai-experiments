@@ -14,7 +14,7 @@ System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev/v1/latest")
 
 System_Boundary(botSystem, "Weather Bot") {
   Container(server, "Bot server", "Node.js 20, Hono", "HTTP-сервер + логика бота, 3 слоя")
-  ContainerDb(env, ".env", "Файл", "Токен, секрет вебхука, ключ WeatherAPI")
+  ContainerDb(env, "token.mjs / .env", "Файлы", "Токен, секрет вебхука, ключ WeatherAPI. token.mjs в приоритете")
   ContainerDb(sounds, "assets/zogzog-sounds", "mp3 + sounds.json", "Звуки для /zogzog")
 }
 

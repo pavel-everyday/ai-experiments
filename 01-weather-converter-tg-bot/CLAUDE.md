@@ -3,7 +3,7 @@
 Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-server`), Node 20.12+, ES-модули `.mjs`.
 
 Запуск: `npm start` (или `npm run dev`). `npm run tunnel` — публичный HTTPS через cloudflared.
-Переменные в `.env` (пример `.env.example`): `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com).
+Секреты/переменные: `token.mjs` (пример `token.example.mjs`, в приоритете) → `.env` (пример `.env.example`, фоллбек). Имена ключей одинаковые: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com).
 
 Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`, `/weather <город>` (weatherapi.com), `/convert <сумма> <валюта>` → USD (frankfurter.dev, без ключа), `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда → список доступных.
 
@@ -18,7 +18,7 @@ index.mjs → presentation → application → adapters
 ```
 
 ```
-config/env.mjs                                    единственное место, где читаем process.env
+config/env.mjs                                    единственное место, где читаем token.mjs и process.env
 presentation/
   http-server/httpServer.mjs                      обвязка Hono: группы роутов, 404, порт
   http-server/healthCheckRoutes.mjs               GET /ping
@@ -64,7 +64,7 @@ telegramCommandRouter: try/catch вокруг любой команды → ло
 
 - **Именование «кричащее»**: имя папки и файла сразу говорит, что внутри (`telegram-commands/`, `pingCommand.mjs`, `healthCheckService.mjs`). Папки — kebab-case, файлы — camelCase с суффиксом роли: `*Routes`, `*Middleware`, `*Command`, `*Service`, `*Adapter`.
 - **Без усложнений**: модуль = объект-литерал с методами (`export const xxx = { ... }`). Без классов, интерфейсов, DI, фабрик.
-- `process.env` читать только через `config/env.mjs` (геттеры): `.env` грузится в `index.mjs` после всех `import`.
+- Секреты (`token.mjs`, `process.env`) читать только через `config/env.mjs` (геттеры): `.env` грузится в `index.mjs` после всех `import`.
 - Вебхук отвечает 200 сразу, обработку не ждём — иначе Telegram пришлёт апдейт повторно.
 - Общие хелперы без логики бота — `utils/`, один файл на хелпер.
 - Комментарии в коде — на русском, кратко.
