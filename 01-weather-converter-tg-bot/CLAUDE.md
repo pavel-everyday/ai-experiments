@@ -38,7 +38,7 @@ assets/                                           статические фай�
 | `application` | бизнес-логика: что ответить, какие данные получить | не пишет в консоль, не знает HTTP/Hono и формат API |
 | `adapters` | `fetch`, URL, токен, ошибки внешнего API | никакой логики бота |
 
-Диаграммы C4 (PlantUML, C4-PlantUML): `docs/c4/1-context.puml`, `2-container.puml`, `3-component.puml`. Новый компонент/команда → обновить `3-component.puml`.
+Диаграммы C4 (Markdown + Mermaid): `docs/c4/1-context.md`, `2-container.md`, `3-component.md`. Новый компонент/команда → обновить `3-component.md`.
 
 ## Как добавить команду
 
