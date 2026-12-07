@@ -4,8 +4,6 @@
 
 | Актор | Сценарий | Файл |
 |---|---|---|
-| user | Узнать погоду в городе (`/weather`) — новый | [user/get-weather.md](user/get-weather.md) |
-| user | Получить приветствие (`/start`) — изменение: + пример `/weather` | [user/greet-user.md](user/greet-user.md) |
-| user | Получить список команд (ответ по умолчанию) — изменение: + `/weather` | [user/get-command-list.md](user/get-command-list.md) |
+| user | Узнать погоду в городе (`/weather`) | [user/get-weather.md](user/get-weather.md) |
 
-Без изменений (см. [01-converter](../../01-converter/use-cases/README.md)): `convert-currency`, `edit-sent-message`.
+Общие сценарии (`/start`, список команд, редактирование сообщения) — в [00-general](../../00-general/use-cases/README.md).
