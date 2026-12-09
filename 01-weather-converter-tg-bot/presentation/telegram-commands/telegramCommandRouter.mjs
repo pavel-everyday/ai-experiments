@@ -15,6 +15,9 @@ import { zogzogCommand } from './zogzogCommand.mjs';
 // Порядок = порядок в списке команд и в меню: сначала команды из spec FR-4, потом остальные
 const COMMANDS = [startCommand, convertCommand, weatherCommand, pingCommand, zogzogCommand];
 
+// Пробелы/табы/переносы подряд (1+) — разделитель между командой и аргументами
+const WHITESPACE_SEPARATOR_REGEX = /\s+/;
+
 export const telegramCommandRouter = {
   // Для меню команд в Telegram (setMyCommands)
   getCommandMenu() {
@@ -36,7 +39,7 @@ export const telegramCommandRouter = {
     console.log(`${message.from?.username ?? chatId}: ${message.text ?? '<без текста>'}`);
 
     // "/ping@MyBot arg1 arg2" → name "ping", args ["arg1", "arg2"]
-    const [rawName, ...args] = text.split(/\s+/);
+    const [rawName, ...args] = text.split(WHITESPACE_SEPARATOR_REGEX);
     const name = text.startsWith('/') ? rawName.slice(1).split('@')[0].toLowerCase() : null;
 
     // Обычный текст, стикер, фото, неизвестная команда → ответ по умолчанию (spec FR-4)
