@@ -5,7 +5,7 @@ import { pingPresenter } from '../telegram-presenters/pingPresenter.mjs';
 // handle() возвращает ответ, отправляет его telegramCommandRouter
 export const pingCommand = {
   name: 'ping',
-  description: 'Проверить, что бот жив',
+  description: 'проверить, что бот жив',
   handle() {
     return pingPresenter.present(pingCommandService.getPong());
   },

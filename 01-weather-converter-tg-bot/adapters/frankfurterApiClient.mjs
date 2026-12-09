@@ -1,17 +1,13 @@
 // ─── ADAPTERS LAYER ───────────────────────────────────────────
 // Только вызовы frankfurter.dev (курсы ЕЦБ, без ключа). Логики бота нет.
 export const FRANKFURTER_API_ERRORS = {
-  CURRENCY_NOT_FOUND: 404, // неизвестный код валюты
+  CURRENCY_NOT_FOUND: 422, // неизвестный код валюты: { message: "invalid currency: XXX" }
 };
 
 export const frankfurterApiClient = {
-  // Конвертация amount из валюты from в валюту to. Возвращает число
-  async convert(amount, from, to) {
-    const url = new URL('https://api.frankfurter.dev/v1/latest');
-    url.searchParams.set('amount', amount);
-    url.searchParams.set('base', from);
-    url.searchParams.set('symbols', to);
-
+  // Курс from → to. GET /v2/rate/usd/eur → { date: "2026-11-10", rate: 0.89318 }
+  async getRate(from, to) {
+    const url = `https://api.frankfurter.dev/v2/rate/${encodeURIComponent(from.toLowerCase())}/${encodeURIComponent(to.toLowerCase())}`;
     const res = await fetch(url);
     const data = await res.json();
 
@@ -19,8 +15,10 @@ export const frankfurterApiClient = {
       // status — чтобы слой выше мог отличить «нет валюты» от прочих ошибок
       const err = new Error(`frankfurter: ${data.message ?? res.status}`);
       err.status = res.status;
+      // "invalid currency: XXX" → какую валюту сервис не знает
+      err.currency = data.message?.match(/invalid currency: (\S+)/)?.[1];
       throw err;
     }
-    return data.rates[to];
+    return { date: data.date, rate: data.rate };
   },
 };

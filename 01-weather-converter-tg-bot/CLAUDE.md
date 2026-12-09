@@ -5,7 +5,7 @@ Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-s
 Запуск: `npm start` (или `npm run dev`). `npm run tunnel` — публичный HTTPS через cloudflared.
 Секреты/переменные: `token.mjs` (пример `token.example.mjs`, в приоритете) → `.env` (пример `.env.example`, фоллбек). Имена ключей одинаковые: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com).
 
-Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`, `/weather <город>` (weatherapi.com), `/convert <сумма> <валюта>` → USD (frankfurter.dev, без ключа), `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
+Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
 
 ## Архитектура: Separation of Concerns + 3 слоя (без инверсии зависимостей)
 
@@ -47,7 +47,7 @@ assets/                                           статические фай�
 
 1. `application/<name>CommandService.mjs` — логика, возвращает `{ ok, ... }` / `{ ok: false, error }`.
 2. `presentation/telegram-presenters/<name>Presenter.mjs` — `present(result)` → `{ text }` или `{ audio }`.
-3. `presentation/telegram-commands/<name>Command.mjs` — `{ name, description, handle(message, args) }`: сервис → presenter → вернуть ответ.
+3. `presentation/telegram-commands/<name>Command.mjs` — `{ name, usage?, description, handle(message, args) }`: сервис → presenter → вернуть ответ. `usage` (`<город>`) и `description` видны в ответе по умолчанию и в меню Telegram.
 4. Добавить в `COMMANDS` в `telegramCommandRouter.mjs`. Меню в Telegram обновится само при старте.
 5. Новый внешний API → `adapters/<service>Client.mjs` (пример: `weatherApiClient.mjs`), файлы → `adapters/<name>Repository.mjs`.
 
@@ -57,7 +57,10 @@ assets/                                           статические фай�
 adapter: бросает Error, в err.code / err.status — код ошибки API
    ↓
 application (*CommandService): ожидаемые ошибки (нет города) → { ok: false, error: 'LOCATION_NOT_FOUND' }
+                               сервис недоступен → { ok: false, error: 'SERVICE_UNAVAILABLE', cause } (если по спеке свой текст)
                                остальное → throw дальше
+   ↓
+*Command: SERVICE_UNAVAILABLE → console.error(cause)
    ↓
 *Presenter: код ошибки → понятный текст
    ↓

@@ -22,14 +22,16 @@ flowchart TB
                 startup["<b>telegramBotStartup</b><br/><small>[При старте]</small><br/><small>Вебхук (пустой URL = пропуск) + меню команд</small>"]
             end
             subgraph pCommands["telegram-commands/ — команды"]
-                router["<b>telegramCommandRouter</b><br/><small>[Реестр COMMANDS]</small><br/><small>Апдейт → команда → отправка ответа, try/catch</small>"]
+                startCmd["<b>startCommand</b><br/><small>/start</small>"]
+            router["<b>telegramCommandRouter</b><br/><small>[Реестр COMMANDS]</small><br/><small>Апдейт → команда → отправка ответа, try/catch.<br/>Не команда / стикер → ответ по умолчанию; edited_message → тишина</small>"]
                 pingCmd["<b>pingCommand</b><br/><small>/ping</small>"]
                 weatherCmd["<b>weatherCommand</b><br/><small>/weather &lt;город&gt;</small>"]
                 convertCmd["<b>convertCommand</b><br/><small>/convert &lt;сумма&gt; &lt;валюта&gt;</small>"]
                 zogzogCmd["<b>zogzogCommand</b><br/><small>/zogzog</small>"]
             end
             subgraph pPresenters["telegram-presenters/ — тексты ответов"]
-                pingPresenter["<b>pingPresenter</b><br/><small>→ «pong 🏓»</small>"]
+                startPresenter["<b>startPresenter</b><br/><small>Имя → приветствие + примеры</small>"]
+            pingPresenter["<b>pingPresenter</b><br/><small>→ «pong 🏓»</small>"]
                 weatherPresenter["<b>weatherPresenter</b><br/><small>Результат → текст погоды</small>"]
                 convertPresenter["<b>convertPresenter</b><br/><small>Результат / код ошибки → текст</small>"]
                 zogzogPresenter["<b>zogzogPresenter</b><br/><small>Звук → audio + подпись</small>"]
@@ -42,9 +44,10 @@ flowchart TB
         end
 
         subgraph application["APPLICATION — логика: что произошло (данные + код ошибки)"]
+            startSvc["<b>startCommandService</b><br/><small>getGreeting() → { ok, name }</small>"]
             pingSvc["<b>pingCommandService</b><br/><small>getPong() → { ok }</small>"]
-            weatherSvc["<b>weatherCommandService</b><br/><small>getWeather() → { ok, weather } / LOCATION_NOT_FOUND</small>"]
-            convertSvc["<b>convertCommandService</b><br/><small>convert() → { ok, result } / INVALID_AMOUNT, …</small>"]
+            weatherSvc["<b>weatherCommandService</b><br/><small>getWeather() → { ok, weather } / LOCATION_NOT_FOUND, SERVICE_UNAVAILABLE</small>"]
+            convertSvc["<b>convertCommandService</b><br/><small>convert() → { ok, result, rate, date } / INVALID_REQUEST, CURRENCY_NOT_FOUND, SERVICE_UNAVAILABLE</small>"]
             zogzogSvc["<b>zogzogCommandService</b><br/><small>pickSound({ chatId }) → { ok, sound }, без повтора подряд</small>"]
             unknownSvc["<b>unknownCommandService</b><br/><small>getUnknown() → { commands }</small>"]
             errorSvc["<b>commandErrorService</b><br/><small>getUnexpectedError() → { error: UNEXPECTED }</small>"]
@@ -53,7 +56,7 @@ flowchart TB
 
         subgraph adapters["ADAPTERS — внешние данные для логики бота"]
             weatherClient["<b>weatherApiClient</b><br/><small>[fetch]</small><br/><small>current.json?lang=ru</small>"]
-            frankfurterClient["<b>frankfurterApiClient</b><br/><small>[fetch]</small><br/><small>latest?amount&amp;base&amp;symbols</small>"]
+            frankfurterClient["<b>frankfurterApiClient</b><br/><small>[fetch]</small><br/><small>v2/rate/{из}/{в}</small>"]
             soundRepo["<b>zogzogSoundRepository</b><br/><small>[fs]</small><br/><small>sounds.json + mp3</small>"]
         end
     end
@@ -72,10 +75,12 @@ flowchart TB
     httpServer -- "При старте" --> startup
     webhookRoutes -- "Секрет OK" --> router
     startup -- "Меню команд" --> router
+    router -- "/start" --> startCmd
     router -- "/ping" --> pingCmd
     router -- "/weather" --> weatherCmd
     router -- "/convert" --> convertCmd
     router -- "/zogzog" --> zogzogCmd
+    startCmd -- "present(): результат → текст" --> startPresenter
     pingCmd -- "present(): результат → текст" --> pingPresenter
     weatherCmd -- "present(): результат → текст" --> weatherPresenter
     convertCmd -- "present(): результат → текст" --> convertPresenter
@@ -88,6 +93,7 @@ flowchart TB
     startup -- "setWebhook(),<br/>setMyCommands()" --> telegramClient
 
     %% presentation → application
+    startCmd -- "getGreeting()" --> startSvc
     pingCmd -- "getPong()" --> pingSvc
     weatherCmd -- "getWeather()" --> weatherSvc
     convertCmd -- "convert()" --> convertSvc
@@ -98,7 +104,7 @@ flowchart TB
 
     %% application → adapters
     weatherSvc -- "getCurrentWeather()" --> weatherClient
-    convertSvc -- "convert()" --> frankfurterClient
+    convertSvc -- "getRate()" --> frankfurterClient
     zogzogSvc -- "getAll()" --> soundRepo
 
     %% → внешние системы
@@ -110,9 +116,9 @@ flowchart TB
     classDef component fill:#1f4e79,stroke:#85bbf0,color:#fff
     classDef ext fill:#4a4a4a,stroke:#999,color:#fff
     class dev person
-    class httpServer,webhookRoutes,healthRoutes,startup,router,pingCmd,weatherCmd,convertCmd,zogzogCmd,telegramClient component
-    class pingPresenter,weatherPresenter,convertPresenter,zogzogPresenter,unknownPresenter,errorPresenter component
-    class pingSvc,weatherSvc,convertSvc,zogzogSvc,unknownSvc,errorSvc,healthSvc component
+    class httpServer,webhookRoutes,healthRoutes,startup,router,startCmd,pingCmd,weatherCmd,convertCmd,zogzogCmd,telegramClient component
+    class startPresenter,pingPresenter,weatherPresenter,convertPresenter,zogzogPresenter,unknownPresenter,errorPresenter component
+    class startSvc,pingSvc,weatherSvc,convertSvc,zogzogSvc,unknownSvc,errorSvc,healthSvc component
     class weatherClient,frankfurterClient,soundRepo component
     class telegramIn,telegramApi,weatherApi,frankfurter ext
     style server fill:none,stroke:#444,stroke-dasharray:5 5

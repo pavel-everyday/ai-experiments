@@ -3,6 +3,7 @@ import { commandErrorService } from '../../application/commandErrorService.mjs';
 import { telegramBotApiClient } from '../telegram-bot-api/telegramBotApiClient.mjs';
 import { unknownCommandPresenter } from '../telegram-presenters/unknownCommandPresenter.mjs';
 import { commandErrorPresenter } from '../telegram-presenters/commandErrorPresenter.mjs';
+import { startCommand } from './startCommand.mjs';
 import { pingCommand } from './pingCommand.mjs';
 import { weatherCommand } from './weatherCommand.mjs';
 import { convertCommand } from './convertCommand.mjs';
@@ -11,12 +12,18 @@ import { zogzogCommand } from './zogzogCommand.mjs';
 // ─── PRESENTATION: TELEGRAM COMMAND ROUTER ────────────────────
 // Апдейт → нужная команда → ответ в Telegram. Новая команда = новый файл *Command.mjs + строка в COMMANDS.
 // Каждая команда: *Service (данные) → *Presenter (ответ) → sendReply() отсюда.
-const COMMANDS = [pingCommand, weatherCommand, convertCommand, zogzogCommand];
+// Порядок = порядок в списке команд и в меню: сначала команды из spec FR-4, потом остальные
+const COMMANDS = [startCommand, convertCommand, weatherCommand, pingCommand, zogzogCommand];
 
 export const telegramCommandRouter = {
   // Для меню команд в Telegram (setMyCommands)
   getCommandMenu() {
     return COMMANDS.map(({ name, description }) => ({ command: name, description }));
+  },
+
+  // Для ответа по умолчанию: + usage ("<город>"), чтобы показать формат команды
+  getCommandList() {
+    return COMMANDS.map(({ name, usage = '', description }) => ({ command: name, usage, description }));
   },
 
   async handleUpdate(update) {
@@ -35,7 +42,7 @@ export const telegramCommandRouter = {
     // Обычный текст, стикер, фото, неизвестная команда → ответ по умолчанию (spec FR-4)
     const command = COMMANDS.find((cmd) => cmd.name === name);
     if (!command) {
-      const result = unknownCommandService.getUnknown({ commandMenu: this.getCommandMenu() });
+      const result = unknownCommandService.getUnknown({ commandMenu: this.getCommandList() });
       return this.sendReply(chatId, unknownCommandPresenter.present(result));
     }
 

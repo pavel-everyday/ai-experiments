@@ -17,7 +17,7 @@ flowchart TB
     telegram -- "Вебхук: новые сообщения<br/>[HTTPS POST]" --> bot
     bot -- "Ответы бота<br/>[HTTPS]" --> telegram
     bot -- "Погода по городу<br/>[HTTPS / JSON]" --> weatherApi
-    bot -- "Конвертация в USD<br/>[HTTPS / JSON]" --> frankfurter
+    bot -- "Курсы валют<br/>[HTTPS / JSON]" --> frankfurter
     dev -- "GET /ping<br/>[HTTP]" --> bot
 
     classDef person fill:#08427b,stroke:#052e56,color:#fff

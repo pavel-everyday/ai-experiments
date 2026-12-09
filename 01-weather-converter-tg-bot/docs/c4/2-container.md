@@ -10,7 +10,7 @@ flowchart TB
     telegram["<b>Telegram</b><br/><small>Bot API</small>"]
     tunnel["<b>Cloudflare Tunnel</b><br/><small>cloudflared, только dev:<br/>публичный HTTPS → localhost</small>"]
     weatherApi["<b>WeatherAPI.com</b><br/><small>current.json</small>"]
-    frankfurter["<b>Frankfurter</b><br/><small>api.frankfurter.dev/v1/latest</small>"]
+    frankfurter["<b>Frankfurter</b><br/><small>api.frankfurter.dev/v2/rate</small>"]
 
     subgraph botSystem["Weather Bot"]
         server["<b>Bot server</b><br/><small>[Node.js 20, Hono]</small><br/><small>HTTP-сервер + логика бота, 3 слоя</small>"]
@@ -23,7 +23,7 @@ flowchart TB
     tunnel -- "Проксирует<br/>[HTTP :3000]" --> server
     server -- "sendMessage, setWebhook, setMyCommands<br/>[HTTPS]" --> telegram
     server -- "Текущая погода<br/>[HTTPS / JSON]" --> weatherApi
-    server -- "Курс → USD<br/>[HTTPS / JSON]" --> frankfurter
+    server -- "Курс валют<br/>[HTTPS / JSON]" --> frankfurter
     server -- "Читает при старте" --> env
     server -- "Читает mp3" --> sounds
     dev -- "GET /ping<br/>[HTTP]" --> server
