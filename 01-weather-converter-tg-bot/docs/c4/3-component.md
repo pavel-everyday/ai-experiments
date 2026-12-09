@@ -5,7 +5,7 @@ C4 уровень 3 — Component: что внутри Bot server.
 Любой ответ идёт одинаково: `*Command / router → *Service (данные + код ошибки) → *Presenter (текст / audio) → router → telegramBotApiClient`.
 Telegram = UI бота: вход (вебхук), команды, тексты и выход (`telegramBotApiClient`) живут в presentation, каждый в своей папке. Application и adapters про Telegram не знают.
 `config/env.mjs` не нарисован — его читают все слои.
-🆕 — по спеке [03-pharmacy](../specs/03-pharmacy/03-pharmacy.md), в коде пока нет. Имена — по правилам CLAUDE.md («Как добавить команду»).
+🆕 — фича аптек, спека [03-pharmacy](../specs/03-pharmacy/03-pharmacy.md).
 
 ```mermaid
 flowchart TB
@@ -140,7 +140,7 @@ flowchart TB
     style pCommands fill:none,stroke:#5d82a8,stroke-dasharray:3 3
     style pPresenters fill:none,stroke:#5d82a8,stroke-dasharray:3 3
     style pBotApi fill:none,stroke:#5d82a8,stroke-dasharray:3 3
-    %% 🆕 по спеке 03-pharmacy: зелёная пунктирная рамка — новый блок, зелёная стрелка — новая/изменённая связь
+    %% 🆕 фича аптек (03-pharmacy): зелёная пунктирная рамка — новый блок, зелёная стрелка — новая/изменённая связь
     style pharmacyCmd stroke:#4caf50,stroke-width:3px,stroke-dasharray:5 5
     style pharmacyPresenter stroke:#4caf50,stroke-width:3px,stroke-dasharray:5 5
     style pharmacySvc stroke:#4caf50,stroke-width:3px,stroke-dasharray:5 5
@@ -149,9 +149,9 @@ flowchart TB
     linkStyle 12,18,21,28,35,38 stroke:#4caf50,stroke-width:2px
 ```
 
-**Легенда:** 🟦 тёмно-синий — человек · 🟦 синий с голубой рамкой — компонент · ⬛ тёмно-серый — внешняя система · пунктир — граница контейнера · 🟩 зелёная пунктирная рамка / 🟩 зелёная стрелка — 🆕 новое по спеке, кода пока нет.
+**Легенда:** 🟦 тёмно-синий — человек · 🟦 синий с голубой рамкой — компонент · ⬛ тёмно-серый — внешняя система · пунктир — граница контейнера · 🟩 зелёная пунктирная рамка / 🟩 зелёная стрелка — 🆕 новое (фича аптек).
 
-## Открытые вопросы
-- Сейчас router берёт имя команды из `message.text`. У геолокации текста нет, поэтому до разбора текста нужна проверка `message.location` (и `message.venue` при выборе места на карте) → `pharmacyCommand`.
-- `sendReply` знает только `{ text }` и `{ audio }`. Для аптек нужны `{ text, keyboard }` (кнопка 📍) и два сообщения подряд (список + venue). Какой формат ответа presenter-а выбрать: `{ messages: [...] }` или `{ text, venue }`?
-- Перевод часов (`Mo-Fr` → `пн–пт`), формат м/км и короткий адрес — это тексты, поэтому они в `pharmacyPresenter`. Если правил станет много, можно вынести в `utils/`.
+## Решения
+- Router до разбора текста проверяет `message.location` (у выбранного места и live-геолокации оно тоже есть) → `pharmacyCommand.handleLocation()`. В лог пишет `<геолокация>`, координаты не пишет.
+- Ответ presenter-а: `{ messages: [...] }` — router шлёт по очереди. `{ venue }` → `sendVenue`. Кнопку 📍 (`requestLocationButton`) и `removeKeyboard` в формат Telegram (`reply_markup`) переводит `telegramBotApiClient`.
+- Перевод часов (`Mo-Fr` → `пн–пт`), м/км и короткий адрес — тексты, поэтому они в `pharmacyPresenter`. Разбор телефонов (`;` → список) — данные, поэтому в `pharmacyCommandService`.

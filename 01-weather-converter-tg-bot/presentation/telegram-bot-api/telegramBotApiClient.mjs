@@ -44,8 +44,32 @@ export const telegramBotApiClient = {
     return this.callApi('setMyCommands', { commands });
   },
 
-  sendMessage(chatId, text) {
-    return this.callApi('sendMessage', { chat_id: chatId, text });
+  // requestLocationButton — текст кнопки «отправить геолокацию» (только личный чат)
+  // removeKeyboard — убрать такую кнопку
+  sendMessage(chatId, text, { requestLocationButton, removeKeyboard } = {}) {
+    return this.callApi('sendMessage', {
+      chat_id: chatId,
+      text,
+      reply_markup: this.buildReplyMarkup({ requestLocationButton, removeKeyboard }),
+    });
+  },
+
+  // undefined → поле не уходит в JSON, клавиатура не меняется
+  buildReplyMarkup({ requestLocationButton, removeKeyboard }) {
+    if (requestLocationButton) {
+      return {
+        keyboard: [[{ text: requestLocationButton, request_location: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true,
+      };
+    }
+    if (removeKeyboard) return { remove_keyboard: true };
+    return undefined;
+  },
+
+  // Карточка места с картой
+  sendVenue(chatId, { latitude, longitude, title, address }) {
+    return this.callApi('sendVenue', { chat_id: chatId, latitude, longitude, title, address });
   },
 
   // mp3 как аудио-трек: title/performer видны в плеере, caption — подпись под ним
