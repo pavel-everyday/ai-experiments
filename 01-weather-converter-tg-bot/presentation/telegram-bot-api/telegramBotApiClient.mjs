@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { env } from '../config/env.mjs';
+import { env } from '../../config/env.mjs';
 
-// ─── ADAPTERS LAYER ───────────────────────────────────────────
-// Только вызовы Telegram Bot API (fetch, URL, токен, ошибки API). Логики бота нет.
-export const telegramBotApiAdapter = {
+// ─── PRESENTATION: TELEGRAM BOT API CLIENT ───────────────────
+// Выход бота: вызовы Telegram Bot API (fetch, URL, токен, ошибки API). Логики бота нет.
+// Лежит в presentation: Telegram — это UI бота (вход — вебхук, выход — этот клиент).
+export const telegramBotApiClient = {
   // путь к файлу → file_id в Telegram: один раз загрузили, дальше шлём по id
   fileIdCache: new Map(),
 
@@ -43,8 +44,32 @@ export const telegramBotApiAdapter = {
     return this.callApi('setMyCommands', { commands });
   },
 
-  sendMessage(chatId, text) {
-    return this.callApi('sendMessage', { chat_id: chatId, text });
+  // requestLocationButton — текст кнопки «отправить геолокацию» (только личный чат)
+  // removeKeyboard — убрать такую кнопку
+  sendMessage(chatId, text, { requestLocationButton, removeKeyboard } = {}) {
+    return this.callApi('sendMessage', {
+      chat_id: chatId,
+      text,
+      reply_markup: this.buildReplyMarkup({ requestLocationButton, removeKeyboard }),
+    });
+  },
+
+  // undefined → поле не уходит в JSON, клавиатура не меняется
+  buildReplyMarkup({ requestLocationButton, removeKeyboard }) {
+    if (requestLocationButton) {
+      return {
+        keyboard: [[{ text: requestLocationButton, request_location: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true,
+      };
+    }
+    if (removeKeyboard) return { remove_keyboard: true };
+    return undefined;
+  },
+
+  // Карточка места с картой
+  sendVenue(chatId, { latitude, longitude, title, address }) {
+    return this.callApi('sendVenue', { chat_id: chatId, latitude, longitude, title, address });
   },
 
   // mp3 как аудио-трек: title/performer видны в плеере, caption — подпись под ним

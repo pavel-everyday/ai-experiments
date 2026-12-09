@@ -3,6 +3,7 @@
 // Порядок: token.mjs (в первую очередь) → process.env (.env, фоллбек).
 // Геттеры: читаем в момент вызова, а не при импорте (.env грузится позже импортов).
 const REQUIRED = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_WEBHOOK_SECRET', 'WEATHER_API_KEY'];
+// GEOAPIFY_API_KEY необязателен (spec 03-pharmacy NFR-4): без него бот работает, /pharmacy отвечает «сервис недоступен»
 
 // token.mjs необязателен (в .gitignore). Нет файла → берём только из .env
 let tokens = {};
@@ -28,5 +29,7 @@ export const env = {
   // Пусто = заглушка, вебхук не регистрируем
   get webhookUrl() { return read('WEBHOOK_URL') || ''; },
   get weatherApiKey() { return read('WEATHER_API_KEY'); },
+  // Необязателен: может быть undefined
+  get geoapifyApiKey() { return read('GEOAPIFY_API_KEY'); },
   get port() { return Number(read('PORT')) || 3000; },
 };
