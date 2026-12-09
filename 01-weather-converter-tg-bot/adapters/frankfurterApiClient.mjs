@@ -4,7 +4,7 @@ export const FRANKFURTER_API_ERRORS = {
   CURRENCY_NOT_FOUND: 404, // неизвестный код валюты
 };
 
-export const frankfurterApiAdapter = {
+export const frankfurterApiClient = {
   // Конвертация amount из валюты from в валюту to. Возвращает число
   async convert(amount, from, to) {
     const url = new URL('https://api.frankfurter.dev/v1/latest');

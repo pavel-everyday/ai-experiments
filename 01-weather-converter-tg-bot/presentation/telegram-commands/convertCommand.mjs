@@ -1,10 +1,12 @@
 import { convertCommandService } from '../../application/convertCommandService.mjs';
+import { convertPresenter } from '../telegram-presenters/convertPresenter.mjs';
 
 // ─── PRESENTATION: /convert <сумма> <валюта> ──────────────────
 export const convertCommand = {
   name: 'convert',
   description: 'Валюта в доллары: /convert 100 EUR',
-  handle(message, [amount, currency]) {
-    return convertCommandService.replyConversion(message.chat.id, amount, currency);
+  async handle(message, [amountText, currencyText]) {
+    const result = await convertCommandService.convert({ amountText, currencyText });
+    return convertPresenter.present(result);
   },
 };

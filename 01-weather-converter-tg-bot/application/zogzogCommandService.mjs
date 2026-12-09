@@ -1,22 +1,16 @@
-import { telegramBotApiAdapter } from '../adapters/telegramBotApiAdapter.mjs';
-import { zogzogSoundLibraryAdapter } from '../adapters/zogzogSoundLibraryAdapter.mjs';
+import { zogzogSoundRepository } from '../adapters/zogzogSoundRepository.mjs';
 
 // ─── APPLICATION LAYER ────────────────────────────────────────
-// Логика /zogzog: случайный смешной звук из Warcraft с подписью
+// Логика /zogzog: случайный смешной звук из Warcraft. Подпись и отправка — в presentation.
 export const zogzogCommandService = {
   lastSoundByChat: new Map(), // chatId → file: чтобы не повторять звук два раза подряд
 
-  async replyRandomSound(chatId) {
-    const sounds = await zogzogSoundLibraryAdapter.getAll();
+  // → { ok: true, sound: { file, title, performer, filePath } }
+  async pickSound({ chatId }) {
+    const sounds = await zogzogSoundRepository.getAll();
     const sound = this.pickRandom(sounds, this.lastSoundByChat.get(chatId));
     this.lastSoundByChat.set(chatId, sound.file);
-
-    return telegramBotApiAdapter.sendAudio(chatId, {
-      filePath: sound.filePath,
-      title: sound.title,
-      performer: sound.performer,
-      caption: `🔊 «${sound.title}» — ${sound.performer}`,
-    });
+    return { ok: true, sound };
   },
 
   // Случайный звук, но не тот же, что в прошлый раз

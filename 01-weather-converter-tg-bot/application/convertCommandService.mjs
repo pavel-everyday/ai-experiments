@@ -1,43 +1,41 @@
-import { telegramBotApiAdapter } from '../adapters/telegramBotApiAdapter.mjs';
-import { frankfurterApiAdapter, FRANKFURTER_API_ERRORS } from '../adapters/frankfurterApiAdapter.mjs';
+import { frankfurterApiClient, FRANKFURTER_API_ERRORS } from '../adapters/frankfurterApiClient.mjs';
 
 // ─── APPLICATION LAYER ────────────────────────────────────────
-// Логика /convert <сумма> <код валюты> → в доллары.
-// Ожидаемые ошибки (плохая сумма, нет валюты) обрабатываем тут, остальное — выше.
+// Логика /convert <сумма> <код валюты> → в доллары. Возвращает результат, текст — в convertPresenter.
+// Ожидаемые ошибки (плохая сумма, нет валюты) → { ok: false, error }, остальное — throw выше.
 const TARGET_CURRENCY = 'USD';
-const USAGE = 'Формат: /convert 100 EUR';
+
+export const CONVERT_ERRORS = {
+  MISSING_ARGS: 'MISSING_ARGS',
+  INVALID_AMOUNT: 'INVALID_AMOUNT',
+  INVALID_CURRENCY: 'INVALID_CURRENCY',
+  CURRENCY_NOT_FOUND: 'CURRENCY_NOT_FOUND',
+};
 
 export const convertCommandService = {
-  async replyConversion(chatId, amountText, currencyText) {
-    const reply = (text) => telegramBotApiAdapter.sendMessage(chatId, text);
-
-    if (!amountText || !currencyText) return reply(USAGE);
+  // → { ok: true, amount, currency, target, result } | { ok: false, error, currency? }
+  async convert({ amountText, currencyText }) {
+    if (!amountText || !currencyText) return { ok: false, error: CONVERT_ERRORS.MISSING_ARGS };
 
     // "100,5" тоже принимаем
     const amount = Number(amountText.replace(',', '.'));
-    if (!Number.isFinite(amount) || amount <= 0) return reply(`Сумма должна быть числом больше 0. ${USAGE}`);
+    if (!Number.isFinite(amount) || amount <= 0) return { ok: false, error: CONVERT_ERRORS.INVALID_AMOUNT };
 
     const currency = currencyText.toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) return reply(`Код валюты — 3 латинские буквы. ${USAGE}`);
+    if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, error: CONVERT_ERRORS.INVALID_CURRENCY };
+
+    const success = (result) => ({ ok: true, amount, currency, target: TARGET_CURRENCY, result });
 
     // USD → USD: API такое не принимает, считать нечего
-    if (currency === TARGET_CURRENCY) return reply(this.format(amount, currency, amount));
+    if (currency === TARGET_CURRENCY) return success(amount);
 
-    let result;
     try {
-      result = await frankfurterApiAdapter.convert(amount, currency, TARGET_CURRENCY);
+      return success(await frankfurterApiClient.convert(amount, currency, TARGET_CURRENCY));
     } catch (err) {
       if (err.status === FRANKFURTER_API_ERRORS.CURRENCY_NOT_FOUND) {
-        return reply(`Не знаю валюту ${currency} 🔍 Примеры: EUR, GBP, JPY, CNY.`);
+        return { ok: false, error: CONVERT_ERRORS.CURRENCY_NOT_FOUND, currency };
       }
       throw err;
     }
-
-    return reply(this.format(amount, currency, result));
-  },
-
-  // 100 EUR = 108.56 USD (не больше 2 знаков после точки)
-  format(amount, currency, result) {
-    return `${amount} ${currency} = ${Math.round(result * 100) / 100} ${TARGET_CURRENCY}`;
   },
 };

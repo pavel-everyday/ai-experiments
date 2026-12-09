@@ -1,12 +1,16 @@
 import { unknownCommandService } from '../../application/unknownCommandService.mjs';
 import { commandErrorService } from '../../application/commandErrorService.mjs';
+import { telegramBotApiClient } from '../telegram-bot-api/telegramBotApiClient.mjs';
+import { unknownCommandPresenter } from '../telegram-presenters/unknownCommandPresenter.mjs';
+import { commandErrorPresenter } from '../telegram-presenters/commandErrorPresenter.mjs';
 import { pingCommand } from './pingCommand.mjs';
 import { weatherCommand } from './weatherCommand.mjs';
 import { convertCommand } from './convertCommand.mjs';
 import { zogzogCommand } from './zogzogCommand.mjs';
 
 // ─── PRESENTATION: TELEGRAM COMMAND ROUTER ────────────────────
-// Апдейт → нужная команда. Новая команда = новый файл *Command.mjs + строка в COMMANDS.
+// Апдейт → нужная команда → ответ в Telegram. Новая команда = новый файл *Command.mjs + строка в COMMANDS.
+// Каждая команда: *Service (данные) → *Presenter (ответ) → sendReply() отсюда.
 const COMMANDS = [pingCommand, weatherCommand, convertCommand, zogzogCommand];
 
 export const telegramCommandRouter = {
@@ -17,23 +21,36 @@ export const telegramCommandRouter = {
 
   async handleUpdate(update) {
     const message = update?.message;
-    if (!message?.text?.startsWith('/')) return; // не команда — игнорируем
+    if (!message) return; // нет нового сообщения (напр. отредактированное) — игнорируем (spec FR-1.4)
+
+    const chatId = message.chat.id;
+    const text = message.text?.trim() ?? '';
+
+    console.log(`${message.from?.username ?? chatId}: ${message.text ?? '<без текста>'}`);
 
     // "/ping@MyBot arg1 arg2" → name "ping", args ["arg1", "arg2"]
-    const [rawName, ...args] = message.text.trim().split(/\s+/);
-    const name = rawName.slice(1).split('@')[0].toLowerCase();
+    const [rawName, ...args] = text.split(/\s+/);
+    const name = text.startsWith('/') ? rawName.slice(1).split('@')[0].toLowerCase() : null;
 
-    console.log(`${message.from?.username ?? message.chat.id}: ${message.text}`);
-
+    // Обычный текст, стикер, фото, неизвестная команда → ответ по умолчанию (spec FR-4)
     const command = COMMANDS.find((cmd) => cmd.name === name);
-    if (!command) return unknownCommandService.replyUnknown(message.chat.id, name, this.getCommandMenu());
+    if (!command) {
+      const result = unknownCommandService.getUnknown({ commandMenu: this.getCommandMenu() });
+      return this.sendReply(chatId, unknownCommandPresenter.present(result));
+    }
 
     try {
-      await command.handle(message, args);
+      await this.sendReply(chatId, await command.handle(message, args));
     } catch (err) {
-      // Непредвиденная ошибка любой команды → лог + общий ответ пользователю
+      // Непредвиденная ошибка любой команды (или отправки) → лог + общий ответ пользователю
       console.error(`Ошибка команды /${name}:`, err.message);
-      await commandErrorService.replyUnexpectedError(message.chat.id);
+      await this.sendReply(chatId, commandErrorPresenter.present(commandErrorService.getUnexpectedError()));
     }
+  },
+
+  // Ответ от *Presenter: { text } или { audio: { filePath, title, performer, caption } }
+  sendReply(chatId, reply) {
+    if (reply.audio) return telegramBotApiClient.sendAudio(chatId, reply.audio);
+    return telegramBotApiClient.sendMessage(chatId, reply.text);
   },
 };

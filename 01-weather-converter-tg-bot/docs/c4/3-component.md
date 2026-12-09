@@ -1,7 +1,9 @@
 # Weather Bot — C4 Component (Bot server)
 
 C4 уровень 3 — Component: что внутри Bot server.
-Три слоя, стрелки только вниз: presentation → application → adapters.
+Три слоя, стрелки только вниз, без исключений: presentation → application → adapters.
+Любой ответ идёт одинаково: `*Command / router → *Service (данные + код ошибки) → *Presenter (текст / audio) → router → telegramBotApiClient`.
+Telegram = UI бота: вход (вебхук), команды, тексты и выход (`telegramBotApiClient`) живут в presentation, каждый в своей папке. Application и adapters про Telegram не знают.
 `config/env.mjs` не нарисован — его читают все слои.
 
 ```mermaid
@@ -12,34 +14,47 @@ flowchart TB
     subgraph server["Bot server [Node.js + Hono]"]
         direction TB
 
-        subgraph presentation["PRESENTATION — вход: HTTP, вебхук, команды"]
-            httpServer["<b>httpServer</b><br/><small>[Hono app]</small><br/><small>Роуты, 404 / 500, порт</small>"]
-            webhookRoutes["<b>telegramWebhookRoutes</b><br/><small>[Hono routes]</small><br/><small>POST /telegram/webhook + проверка секрета</small>"]
-            healthRoutes["<b>healthCheckRoutes</b><br/><small>[Hono routes]</small><br/><small>GET /ping</small>"]
-            startup["<b>telegramBotStartup</b><br/><small>[При старте]</small><br/><small>Вебхук + меню команд</small>"]
-            router["<b>telegramCommandRouter</b><br/><small>[Реестр COMMANDS]</small><br/><small>Апдейт → команда, try/catch для всех команд</small>"]
-            weatherCmd["<b>weatherCommand</b><br/><small>/weather &lt;город&gt;</small>"]
-            pingCmd["<b>pingCommand</b><br/><small>/ping</small>"]
-            convertCmd["<b>convertCommand</b><br/><small>/convert &lt;сумма&gt; &lt;валюта&gt;</small>"]
-            zogzogCmd["<b>zogzogCommand</b><br/><small>/zogzog</small>"]
+        subgraph presentation["PRESENTATION — Telegram UI: вход (вебхук), команды, тексты, выход (Bot API)"]
+            subgraph pHttp["http-server/ · telegram-webhook/ — вход"]
+                httpServer["<b>httpServer</b><br/><small>[Hono app]</small><br/><small>Роуты, 404 / 500, порт</small>"]
+                webhookRoutes["<b>telegramWebhookRoutes</b><br/><small>[Hono routes]</small><br/><small>POST /telegram/webhook + проверка секрета</small>"]
+                healthRoutes["<b>healthCheckRoutes</b><br/><small>[Hono routes]</small><br/><small>GET /ping</small>"]
+                startup["<b>telegramBotStartup</b><br/><small>[При старте]</small><br/><small>Вебхук (пустой URL = пропуск) + меню команд</small>"]
+            end
+            subgraph pCommands["telegram-commands/ — команды"]
+                router["<b>telegramCommandRouter</b><br/><small>[Реестр COMMANDS]</small><br/><small>Апдейт → команда → отправка ответа, try/catch</small>"]
+                pingCmd["<b>pingCommand</b><br/><small>/ping</small>"]
+                weatherCmd["<b>weatherCommand</b><br/><small>/weather &lt;город&gt;</small>"]
+                convertCmd["<b>convertCommand</b><br/><small>/convert &lt;сумма&gt; &lt;валюта&gt;</small>"]
+                zogzogCmd["<b>zogzogCommand</b><br/><small>/zogzog</small>"]
+            end
+            subgraph pPresenters["telegram-presenters/ — тексты ответов"]
+                pingPresenter["<b>pingPresenter</b><br/><small>→ «pong 🏓»</small>"]
+                weatherPresenter["<b>weatherPresenter</b><br/><small>Результат → текст погоды</small>"]
+                convertPresenter["<b>convertPresenter</b><br/><small>Результат / код ошибки → текст</small>"]
+                zogzogPresenter["<b>zogzogPresenter</b><br/><small>Звук → audio + подпись</small>"]
+                unknownPresenter["<b>unknownCommandPresenter</b><br/><small>→ «Рад буду помочь, выбери команду» + список</small>"]
+                errorPresenter["<b>commandErrorPresenter</b><br/><small>→ «😵 Что-то пошло не так»</small>"]
+            end
+            subgraph pBotApi["telegram-bot-api/ — выход"]
+                telegramClient["<b>telegramBotApiClient</b><br/><small>[fetch]</small><br/><small>sendMessage, sendAudio (кэш file_id),<br/>setWebhook, setMyCommands</small>"]
+            end
         end
 
-        subgraph application["APPLICATION — логика: что ответить"]
-            weatherSvc["<b>weatherCommandService</b><br/><small>Погода, «нет города»</small>"]
-            pingSvc["<b>pingCommandService</b><br/><small>Ответ pong</small>"]
-            convertSvc["<b>convertCommandService</b><br/><small>Проверка суммы и кода, «нет валюты»</small>"]
-            zogzogSvc["<b>zogzogCommandService</b><br/><small>Случайный звук, без повтора подряд</small>"]
-            unknownSvc["<b>unknownCommandService</b><br/><small>Список команд</small>"]
-            errorSvc["<b>commandErrorService</b><br/><small>«Что-то пошло не так»</small>"]
-            setupSvc["<b>telegramBotSetupService</b><br/><small>setWebhook, setMyCommands</small>"]
+        subgraph application["APPLICATION — логика: что произошло (данные + код ошибки)"]
+            pingSvc["<b>pingCommandService</b><br/><small>getPong() → { ok }</small>"]
+            weatherSvc["<b>weatherCommandService</b><br/><small>getWeather() → { ok, weather } / LOCATION_NOT_FOUND</small>"]
+            convertSvc["<b>convertCommandService</b><br/><small>convert() → { ok, result } / INVALID_AMOUNT, …</small>"]
+            zogzogSvc["<b>zogzogCommandService</b><br/><small>pickSound({ chatId }) → { ok, sound }, без повтора подряд</small>"]
+            unknownSvc["<b>unknownCommandService</b><br/><small>getUnknown() → { commands }</small>"]
+            errorSvc["<b>commandErrorService</b><br/><small>getUnexpectedError() → { error: UNEXPECTED }</small>"]
             healthSvc["<b>healthCheckService</b><br/><small>pong + uptime</small>"]
         end
 
-        subgraph adapters["ADAPTERS — вызовы внешних API"]
-            weatherAdapter["<b>weatherApiAdapter</b><br/><small>[fetch]</small><br/><small>current.json?lang=ru</small>"]
-            frankfurterAdapter["<b>frankfurterApiAdapter</b><br/><small>[fetch]</small><br/><small>latest?amount&amp;base&amp;symbols</small>"]
-            soundLibraryAdapter["<b>zogzogSoundLibraryAdapter</b><br/><small>[fs]</small><br/><small>sounds.json + mp3</small>"]
-            telegramAdapter["<b>telegramBotApiAdapter</b><br/><small>[fetch]</small><br/><small>sendMessage, sendAudio (кэш file_id),<br/>setWebhook, setMyCommands</small>"]
+        subgraph adapters["ADAPTERS — внешние данные для логики бота"]
+            weatherClient["<b>weatherApiClient</b><br/><small>[fetch]</small><br/><small>current.json?lang=ru</small>"]
+            frankfurterClient["<b>frankfurterApiClient</b><br/><small>[fetch]</small><br/><small>latest?amount&amp;base&amp;symbols</small>"]
+            soundRepo["<b>zogzogSoundRepository</b><br/><small>[fs]</small><br/><small>sounds.json + mp3</small>"]
         end
     end
 
@@ -57,50 +72,57 @@ flowchart TB
     httpServer -- "При старте" --> startup
     webhookRoutes -- "Секрет OK" --> router
     startup -- "Меню команд" --> router
-    router -- "/weather" --> weatherCmd
     router -- "/ping" --> pingCmd
+    router -- "/weather" --> weatherCmd
     router -- "/convert" --> convertCmd
     router -- "/zogzog" --> zogzogCmd
+    pingCmd -- "present(): результат → текст" --> pingPresenter
+    weatherCmd -- "present(): результат → текст" --> weatherPresenter
+    convertCmd -- "present(): результат → текст" --> convertPresenter
+    zogzogCmd -- "present(): звук → audio" --> zogzogPresenter
+    router -- "нет команды: present()" --> unknownPresenter
+    router -- "ошибка: present()" --> errorPresenter
+
+    %% выход в Telegram — внутри presentation
+    router -- "sendMessage(),<br/>sendAudio()" --> telegramClient
+    startup -- "setWebhook(),<br/>setMyCommands()" --> telegramClient
 
     %% presentation → application
-    weatherCmd -- "replyWeather()" --> weatherSvc
-    pingCmd -- "replyPong()" --> pingSvc
-    convertCmd -- "replyConversion()" --> convertSvc
-    zogzogCmd -- "replyRandomSound()" --> zogzogSvc
-    router -- "Нет команды" --> unknownSvc
-    router -- "Ошибка команды" --> errorSvc
-    startup -- "registerWebhook(),<br/>publishCommandMenu()" --> setupSvc
+    pingCmd -- "getPong()" --> pingSvc
+    weatherCmd -- "getWeather()" --> weatherSvc
+    convertCmd -- "convert()" --> convertSvc
+    zogzogCmd -- "pickSound()" --> zogzogSvc
+    router -- "Нет команды: getUnknown()" --> unknownSvc
+    router -- "Ошибка команды: getUnexpectedError()" --> errorSvc
     healthRoutes -- "getStatus()" --> healthSvc
 
     %% application → adapters
-    weatherSvc -- "getCurrentWeather()" --> weatherAdapter
-    weatherSvc -- "sendMessage()" --> telegramAdapter
-    pingSvc -- "sendMessage()" --> telegramAdapter
-    convertSvc -- "convert()" --> frankfurterAdapter
-    convertSvc -- "sendMessage()" --> telegramAdapter
-    zogzogSvc -- "getAll()" --> soundLibraryAdapter
-    zogzogSvc -- "sendAudio()" --> telegramAdapter
-    unknownSvc -- "sendMessage()" --> telegramAdapter
-    errorSvc -- "sendMessage()" --> telegramAdapter
-    setupSvc -- "setWebhook(),<br/>setMyCommands()" --> telegramAdapter
+    weatherSvc -- "getCurrentWeather()" --> weatherClient
+    convertSvc -- "convert()" --> frankfurterClient
+    zogzogSvc -- "getAll()" --> soundRepo
 
-    %% adapters → внешние системы
-    weatherAdapter -- "HTTPS / JSON" --> weatherApi
-    frankfurterAdapter -- "HTTPS / JSON" --> frankfurter
-    telegramAdapter -- "HTTPS" --> telegramApi
+    %% → внешние системы
+    weatherClient -- "HTTPS / JSON" --> weatherApi
+    frankfurterClient -- "HTTPS / JSON" --> frankfurter
+    telegramClient -- "HTTPS" --> telegramApi
 
     classDef person fill:#08427b,stroke:#052e56,color:#fff
     classDef component fill:#1f4e79,stroke:#85bbf0,color:#fff
     classDef ext fill:#4a4a4a,stroke:#999,color:#fff
     class dev person
-    class httpServer,webhookRoutes,healthRoutes,startup,router,weatherCmd,pingCmd,convertCmd,zogzogCmd component
-    class weatherSvc,pingSvc,convertSvc,zogzogSvc,unknownSvc,errorSvc,setupSvc,healthSvc component
-    class weatherAdapter,frankfurterAdapter,soundLibraryAdapter,telegramAdapter component
+    class httpServer,webhookRoutes,healthRoutes,startup,router,pingCmd,weatherCmd,convertCmd,zogzogCmd,telegramClient component
+    class pingPresenter,weatherPresenter,convertPresenter,zogzogPresenter,unknownPresenter,errorPresenter component
+    class pingSvc,weatherSvc,convertSvc,zogzogSvc,unknownSvc,errorSvc,healthSvc component
+    class weatherClient,frankfurterClient,soundRepo component
     class telegramIn,telegramApi,weatherApi,frankfurter ext
     style server fill:none,stroke:#444,stroke-dasharray:5 5
     style presentation fill:none,stroke:#5d82a8,stroke-width:2px
     style application fill:none,stroke:#5da86b,stroke-width:2px
     style adapters fill:none,stroke:#a8825d,stroke-width:2px
+    style pHttp fill:none,stroke:#5d82a8,stroke-dasharray:3 3
+    style pCommands fill:none,stroke:#5d82a8,stroke-dasharray:3 3
+    style pPresenters fill:none,stroke:#5d82a8,stroke-dasharray:3 3
+    style pBotApi fill:none,stroke:#5d82a8,stroke-dasharray:3 3
 ```
 
 **Легенда:** 🟦 тёмно-синий — человек · 🟦 синий с голубой рамкой — компонент · ⬛ тёмно-серый — внешняя система · пунктир — граница контейнера.

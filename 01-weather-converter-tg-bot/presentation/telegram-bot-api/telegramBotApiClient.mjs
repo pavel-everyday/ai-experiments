@@ -1,11 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { env } from '../config/env.mjs';
+import { env } from '../../config/env.mjs';
 
-// ─── ADAPTERS LAYER ───────────────────────────────────────────
-// Только вызовы Telegram Bot API (fetch, URL, токен, ошибки API). Логики бота нет.
-export const telegramBotApiAdapter = {
+// ─── PRESENTATION: TELEGRAM BOT API CLIENT ───────────────────
+// Выход бота: вызовы Telegram Bot API (fetch, URL, токен, ошибки API). Логики бота нет.
+// Лежит в presentation: Telegram — это UI бота (вход — вебхук, выход — этот клиент).
+export const telegramBotApiClient = {
   // путь к файлу → file_id в Telegram: один раз загрузили, дальше шлём по id
   fileIdCache: new Map(),
 

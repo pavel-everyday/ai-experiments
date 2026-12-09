@@ -7,7 +7,7 @@ export const WEATHER_API_ERRORS = {
   LOCATION_NOT_FOUND: 1006,
 };
 
-export const weatherApiAdapter = {
+export const weatherApiClient = {
   // Текущая погода. lang=ru — описание погоды на русском
   async getCurrentWeather(city) {
     const url = new URL('https://api.weatherapi.com/v1/current.json');

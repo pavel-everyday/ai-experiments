@@ -5,7 +5,7 @@ Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-s
 Запуск: `npm start` (или `npm run dev`). `npm run tunnel` — публичный HTTPS через cloudflared.
 Секреты/переменные: `token.mjs` (пример `token.example.mjs`, в приоритете) → `.env` (пример `.env.example`, фоллбек). Имена ключей одинаковые: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com).
 
-Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`, `/weather <город>` (weatherapi.com), `/convert <сумма> <валюта>` → USD (frankfurter.dev, без ключа), `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда → список доступных.
+Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/ping`, `/weather <город>` (weatherapi.com), `/convert <сумма> <валюта>` → USD (frankfurter.dev, без ключа), `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
 
 ## Архитектура: Separation of Concerns + 3 слоя (без инверсии зависимостей)
 
@@ -25,44 +25,50 @@ presentation/
   telegram-webhook/telegramWebhookRoutes.mjs      POST /telegram/webhook → command router
   telegram-webhook/verifyTelegramSecretMiddleware.mjs  проверка секрета Telegram
   telegram-webhook/telegramBotStartup.mjs         при старте: вебхук + меню команд, логи
-  telegram-commands/telegramCommandRouter.mjs     апдейт → команда, реестр COMMANDS
+  telegram-commands/telegramCommandRouter.mjs     апдейт → команда → отправка ответа, реестр COMMANDS
   telegram-commands/<name>Command.mjs             одна команда: name, description, handle()
-application/<name>Service.mjs                     логика: что ответить, что сделать
-adapters/<service>Adapter.mjs                     fetch к внешнему API / чтение файлов, без логики бота
+  telegram-presenters/<name>Presenter.mjs         результат сервиса → ответ { text } / { audio }
+  telegram-bot-api/telegramBotApiClient.mjs       fetch к Telegram Bot API (выход бота)
+application/<name>Service.mjs                     логика: что произошло (данные + код ошибки), без текста
+adapters/<service>Client.mjs                      fetch к внешнему API, без логики бота
+adapters/<name>Repository.mjs                     чтение файлов, без логики бота
 assets/                                           статические файлы (звуки), не код
 ```
 
 | Слой | Отвечает за | Не делает |
 |---|---|---|
-| `presentation` | HTTP-роуты, middleware, разбор апдейта Telegram и команды, `console.log`, перехват ошибок | не формирует текст ответа, не вызывает адаптеры |
-| `application` | бизнес-логика: что ответить, какие данные получить | не пишет в консоль, не знает HTTP/Hono и формат API |
-| `adapters` | `fetch`, URL, токен, ошибки внешнего API | никакой логики бота |
+| `presentation` | HTTP-роуты, middleware, разбор апдейта и команды, тексты ответов (`*Presenter`), отправка в Telegram (`telegramBotApiClient`), `console.log`, перехват ошибок | не вызывает adapters |
+| `application` | бизнес-логика: что произошло, какие данные получить → `{ ok, ... }` / `{ ok: false, error }` | не формирует текст, не знает Telegram, не пишет в консоль, не знает HTTP/Hono |
+| `adapters` | `fetch`, URL, токен, ошибки внешнего API, чтение файлов | никакой логики бота, ничего про Telegram |
 
 Диаграммы C4 (Markdown + Mermaid): `docs/c4/1-context.md`, `2-container.md`, `3-component.md`. Новый компонент/команда → обновить `3-component.md`.
 
 ## Как добавить команду
 
-1. `application/<name>CommandService.mjs` — логика ответа.
-2. `presentation/telegram-commands/<name>Command.mjs` — `{ name, description, handle(message, args) }`, вызывает сервис.
-3. Добавить в `COMMANDS` в `telegramCommandRouter.mjs`. Меню в Telegram обновится само при старте.
-4. Новый внешний API → новый `adapters/<service>Adapter.mjs` (пример: `weatherApiAdapter.mjs`).
+1. `application/<name>CommandService.mjs` — логика, возвращает `{ ok, ... }` / `{ ok: false, error }`.
+2. `presentation/telegram-presenters/<name>Presenter.mjs` — `present(result)` → `{ text }` или `{ audio }`.
+3. `presentation/telegram-commands/<name>Command.mjs` — `{ name, description, handle(message, args) }`: сервис → presenter → вернуть ответ.
+4. Добавить в `COMMANDS` в `telegramCommandRouter.mjs`. Меню в Telegram обновится само при старте.
+5. Новый внешний API → `adapters/<service>Client.mjs` (пример: `weatherApiClient.mjs`), файлы → `adapters/<name>Repository.mjs`.
 
 ## Ошибки команд
 
 ```
-adapter: бросает Error, в err.code — код ошибки API
+adapter: бросает Error, в err.code / err.status — код ошибки API
    ↓
-application (*CommandService): ожидаемые ошибки (нет города) → понятный ответ пользователю
+application (*CommandService): ожидаемые ошибки (нет города) → { ok: false, error: 'LOCATION_NOT_FOUND' }
                                остальное → throw дальше
    ↓
-telegramCommandRouter: try/catch вокруг любой команды → лог + commandErrorService.replyUnexpectedError()
+*Presenter: код ошибки → понятный текст
+   ↓
+telegramCommandRouter: try/catch вокруг команды и отправки → лог + commandErrorPresenter
 ```
 
 В командах свой try/catch для непредвиденных ошибок не писать — их ловит router.
 
 ## Правила
 
-- **Именование «кричащее»**: имя папки и файла сразу говорит, что внутри (`telegram-commands/`, `pingCommand.mjs`, `healthCheckService.mjs`). Папки — kebab-case, файлы — camelCase с суффиксом роли: `*Routes`, `*Middleware`, `*Command`, `*Service`, `*Adapter`.
+- **Именование «кричащее»**: имя папки и файла сразу говорит, что внутри (`telegram-commands/`, `telegram-presenters/`, `pingCommand.mjs`, `healthCheckService.mjs`). Папки — kebab-case, файлы — camelCase с суффиксом роли: `*Routes`, `*Middleware`, `*Command`, `*Presenter`, `*Service`, `*Client`, `*Repository`.
 - **Без усложнений**: модуль = объект-литерал с методами (`export const xxx = { ... }`). Без классов, интерфейсов, DI, фабрик.
 - Секреты (`token.mjs`, `process.env`) читать только через `config/env.mjs` (геттеры): `.env` грузится в `index.mjs` после всех `import`.
 - Вебхук отвечает 200 сразу, обработку не ждём — иначе Telegram пришлёт апдейт повторно.
