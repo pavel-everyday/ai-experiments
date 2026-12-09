@@ -9,8 +9,8 @@ export const CONVERT_ERRORS = {
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE', // сервис курсов упал / ответил ошибкой; cause — для лога
 };
 
-const AMOUNT_RE = /^\d+(\.\d+)?$/; // 100, 12.5. Дробь только через точку: 12,5 и 1,000 — ошибка формата
-const CURRENCY_RE = /^[A-Z]{3}$/; // ISO 4217: USD, EUR, BTC
+const POSITIVE_DECIMAL_WITH_DOT_REGEX = /^\d+(\.\d+)?$/; // 100, 12.5. Дробь только через точку: 12,5 и 1,000 — ошибка формата
+const CURRENCY_CODE_3_LETTERS_REGEX = /^[A-Z]{3}$/; // ISO 4217: USD, EUR, BTC
 
 export const convertCommandService = {
   // args: ['100', 'usd', 'eur']
@@ -20,13 +20,13 @@ export const convertCommandService = {
     if (args.length !== 3) return invalid; // лишние параметры — тоже ошибка формата
 
     const [amountText, fromText, toText] = args;
-    if (!AMOUNT_RE.test(amountText)) return invalid;
+    if (!POSITIVE_DECIMAL_WITH_DOT_REGEX.test(amountText)) return invalid;
     const amount = Number(amountText);
     if (amount <= 0) return invalid;
 
     const from = fromText.toUpperCase();
     const to = toText.toUpperCase();
-    if (!CURRENCY_RE.test(from) || !CURRENCY_RE.test(to)) return invalid;
+    if (!CURRENCY_CODE_3_LETTERS_REGEX.test(from) || !CURRENCY_CODE_3_LETTERS_REGEX.test(to)) return invalid;
 
     const success = ({ date, rate }) => ({ ok: true, amount, from, to, result: amount * rate, rate, date });
 

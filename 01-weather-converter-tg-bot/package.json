@@ -6,10 +6,16 @@
   "scripts": {
     "start": "node index.mjs",
     "dev": "node --watch --inspect index.mjs",
-    "tunnel": "cloudflared tunnel --url http://localhost:${PORT:-3000}"
+    "tunnel": "cloudflared tunnel --url http://localhost:${PORT:-3000}",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
   }
 }

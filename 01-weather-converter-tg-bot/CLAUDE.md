@@ -3,6 +3,7 @@
 Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-server`), Node 20.12+, ES-модули `.mjs`.
 
 Запуск: `npm start` (или `npm run dev`). `npm run tunnel` — публичный HTTPS через cloudflared.
+Проверка: `npm run lint` (ESLint, в т. ч. regex только в константе `*_REGEX`). После правок кода — запускать.
 Секреты/переменные: `token.mjs` (пример `token.example.mjs`, в приоритете) → `.env` (пример `.env.example`, фоллбек). Имена ключей одинаковые: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com).
 
 Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
@@ -72,6 +73,10 @@ telegramCommandRouter: try/catch вокруг команды и отправки
 ## Правила
 
 - **Именование «кричащее»**: имя папки и файла сразу говорит, что внутри (`telegram-commands/`, `telegram-presenters/`, `pingCommand.mjs`, `healthCheckService.mjs`). Папки — kebab-case, файлы — camelCase с суффиксом роли: `*Routes`, `*Middleware`, `*Command`, `*Presenter`, `*Service`, `*Client`, `*Repository`.
+- **Одна папка = одна роль**: в папке только файлы с одним суффиксом (исключение: `telegramCommandRouter` в `telegram-commands/`). Новая роль → новая папка.
+- **Один шаблон для всех ответов**: любой ответ, даже тривиальный (`/ping`, неизвестная команда, ошибка), идёт `*Service` → `*Presenter.present(result)` → router. Сервис без логики не удалять.
+- `present(result)` всегда принимает результат своего сервиса и строит ответ из него.
+- Неизменные таблицы и карты (тексты ошибок, форматтеры) — константы на уровне модуля, не внутри функции.
 - **Без усложнений**: модуль = объект-литерал с методами (`export const xxx = { ... }`). Без классов, интерфейсов, DI, фабрик.
 - Секреты (`token.mjs`, `process.env`) читать только через `config/env.mjs` (геттеры): `.env` грузится в `index.mjs` после всех `import`.
 - Вебхук отвечает 200 сразу, обработку не ждём — иначе Telegram пришлёт апдейт повторно.
