@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
-import { env } from '../../config/env.mjs';
+import { config } from '../../config/config.mjs';
 import { healthCheckRoutes } from './healthCheckRoutes.mjs';
 import { telegramWebhookRoutes } from '../telegram-webhook/telegramWebhookRoutes.mjs';
 import { telegramBotStartup } from '../telegram-webhook/telegramBotStartup.mjs';
@@ -25,7 +25,7 @@ export const httpServer = {
   },
 
   start() {
-    serve({ fetch: this.createApp().fetch, port: env.port }, (info) => {
+    serve({ fetch: this.createApp().fetch, port: config.port }, (info) => {
       console.log(`Сервер: http://localhost:${info.port}  (GET /ping)`);
       // Порт уже слушается — можно говорить Telegram, куда слать апдейты
       telegramBotStartup.run();

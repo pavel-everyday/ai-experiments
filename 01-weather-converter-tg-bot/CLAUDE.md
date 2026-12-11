@@ -1,10 +1,10 @@
 # Weather Converter Telegram Bot
 
-Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-server`), Node 20.12+, ES-модули `.mjs`.
+Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-server`), Node 24+, ES-модули `.mjs`.
 
 Запуск: `npm start` (или `npm run dev`). `npm run tunnel` — публичный HTTPS через cloudflared.
 Проверка: `npm run lint` (ESLint, в т. ч. regex только в константе `*_REGEX`). После правок кода — запускать.
-Секреты/переменные: `token.mjs` (пример `token.example.mjs`, в приоритете) → `.env` (пример `.env.example`, фоллбек). Имена ключей одинаковые: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL` (пусто = вебхук не регистрируется), `PORT`, `WEATHER_API_KEY` (weatherapi.com), `GEOAPIFY_API_KEY` (geoapify.com, необязателен: без него `/pharmacy` отвечает «сервис недоступен»).
+Секреты/переменные: `.env` (пример `.env.example`), грузится флагом `--env-file` в скриптах `package.json`. Все обязательны, кроме `GEOAPIFY_API_KEY`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL`, `PORT`, `WEATHER_API_KEY` (weatherapi.com), `GEOAPIFY_API_KEY` (geoapify.com, необязателен: без него `/pharmacy` отвечает «сервис недоступен»).
 
 Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/pharmacy` — просит геолокацию; любое сообщение с геолокацией → 5 ближайших аптек + venue (Geoapify Places), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
 
@@ -19,7 +19,7 @@ index.mjs → presentation → application → adapters
 ```
 
 ```
-config/env.mjs                                    единственное место, где читаем token.mjs и process.env
+config/config.mjs                                 единственное место, где читаем process.env (.env)
 presentation/
   http-server/httpServer.mjs                      обвязка Hono: группы роутов, 404, порт
   http-server/healthCheckRoutes.mjs               GET /ping
@@ -78,7 +78,7 @@ telegramCommandRouter: try/catch вокруг команды и отправки
 - `present(result)` всегда принимает результат своего сервиса и строит ответ из него.
 - Неизменные таблицы и карты (тексты ошибок, форматтеры) — константы на уровне модуля, не внутри функции.
 - **Без усложнений**: модуль = объект-литерал с методами (`export const xxx = { ... }`). Без классов, интерфейсов, DI, фабрик.
-- Секреты (`token.mjs`, `process.env`) читать только через `config/env.mjs` (геттеры): `.env` грузится в `index.mjs` после всех `import`.
+- Секреты и настройки (`process.env`) читать только через `config/config.mjs`.
 - Вебхук отвечает 200 сразу, обработку не ждём — иначе Telegram пришлёт апдейт повторно.
 - Общие хелперы без логики бота — `utils/`, один файл на хелпер.
 - Комментарии в коде — на русском, кратко.

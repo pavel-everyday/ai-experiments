@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node index.mjs",
-    "dev": "node --watch --inspect index.mjs",
+    "start": "node --env-file=.env index.mjs",
+    "dev": "node --env-file=.env --watch --inspect index.mjs",
     "tunnel": "cloudflared tunnel --url http://localhost:${PORT:-3000}",
     "lint": "eslint ."
   },

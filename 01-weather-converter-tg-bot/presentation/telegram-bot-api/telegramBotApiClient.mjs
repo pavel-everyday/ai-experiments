@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { env } from '../../config/env.mjs';
+import { config } from '../../config/config.mjs';
 
 // ─── PRESENTATION: TELEGRAM BOT API CLIENT ───────────────────
 // Выход бота: вызовы Telegram Bot API (fetch, URL, токен, ошибки API). Логики бота нет.
@@ -24,7 +24,7 @@ export const telegramBotApiClient = {
   },
 
   async request(method, { headers, body }) {
-    const res = await fetch(`https://api.telegram.org/bot${env.telegramBotToken}/${method}`, {
+    const res = await fetch(`https://api.telegram.org/bot${config.telegramBotToken}/${method}`, {
       method: 'POST',
       headers,
       body,

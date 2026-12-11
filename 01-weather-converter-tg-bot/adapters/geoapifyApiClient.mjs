@@ -1,4 +1,4 @@
-import { env } from '../config/env.mjs';
+import { config } from '../config/config.mjs';
 
 // ─── ADAPTERS LAYER ───────────────────────────────────────────
 // Только вызовы Geoapify Places API. Логики бота нет.
@@ -9,14 +9,14 @@ export const geoapifyApiClient = {
   // → [{ name, street, housenumber, distance, lat, lon, opening_hours, contact }, ...]
   async getNearbyPharmacies({ lat, lon, limit }) {
     // Ключ необязателен (spec NFR-4): нет ключа → ошибка, как при недоступном сервисе
-    if (!env.geoapifyApiKey) throw new Error('geoapify: GEOAPIFY_API_KEY не задан');
+    if (!config.geoapifyApiKey) throw new Error('geoapify: GEOAPIFY_API_KEY не задан');
 
     const url = new URL('https://api.geoapify.com/v2/places');
     url.searchParams.set('categories', 'healthcare.pharmacy');
     url.searchParams.set('bias', `proximity:${lon},${lat}`);
     url.searchParams.set('limit', String(limit));
     url.searchParams.set('lang', 'ru');
-    url.searchParams.set('apiKey', env.geoapifyApiKey);
+    url.searchParams.set('apiKey', config.geoapifyApiKey);
 
     const res = await fetch(url);
     if (!res.ok) {

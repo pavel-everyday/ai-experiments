@@ -4,7 +4,7 @@ C4 уровень 3 — Component: что внутри Bot server.
 Три слоя, стрелки только вниз, без исключений: presentation → application → adapters.
 Любой ответ идёт одинаково: `*Command / router → *Service (данные + код ошибки) → *Presenter (текст / audio) → router → telegramBotApiClient`.
 Telegram = UI бота: вход (вебхук), команды, тексты и выход (`telegramBotApiClient`) живут в presentation, каждый в своей папке. Application и adapters про Telegram не знают.
-`config/env.mjs` не нарисован — его читают все слои.
+`config/config.mjs` не нарисован — его читают все слои.
 🆕 — фича аптек, спека [03-pharmacy](../specs/03-pharmacy/03-pharmacy.md).
 
 ```mermaid

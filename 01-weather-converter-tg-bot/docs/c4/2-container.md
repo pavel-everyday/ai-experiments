@@ -16,7 +16,7 @@ flowchart TB
 
     subgraph botSystem["Weather Bot"]
         server["<b>Bot server</b><br/><small>[Node.js 20, Hono]</small><br/><small>HTTP-сервер + логика бота, 3 слоя</small>"]
-        env[("<b>token.mjs / .env</b><br/><small>[Файлы]</small><br/><small>Токен, секрет вебхука, ключ WeatherAPI,<br/>🆕 ключ Geoapify. token.mjs в приоритете</small>")]
+        env[("<b>.env</b><br/><small>[Файлы]</small><br/><small>Токен, секрет вебхука, ключ WeatherAPI,<br/>🆕 ключ Geoapify</small>")]
         sounds[("<b>assets/zogzog-sounds</b><br/><small>[mp3 + sounds.json]</small><br/><small>Звуки для /zogzog</small>")]
     end
 
