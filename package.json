@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.9.0",
   "scripts": {
     "start": "node --env-file=.env index.mjs",
     "dev": "node --env-file=.env --watch --inspect index.mjs",
