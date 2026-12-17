@@ -7,6 +7,8 @@ Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-s
 Проверка: `pnpm lint` (ESLint, в т. ч. regex только в константе `*_REGEX`). После правок кода — запускать.
 Секреты/переменные: `.env` (пример `.env.example`), грузится флагом `--env-file` в скриптах `package.json`. Все обязательны, кроме `GEOAPIFY_API_KEY`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `WEBHOOK_URL`, `PORT`, `WEATHER_API_KEY` (weatherapi.com), `GEOAPIFY_API_KEY` (geoapify.com, необязателен: без него `/pharmacy` отвечает «сервис недоступен»).
 
+Деплой: Render, все настройки в `render.yaml` (не в UI). Старт — скрипт `start:render`. Секреты — Secret File `.env` в Dashboard → `/etc/secrets/.env`. `PORT` Render задаёт сам, `WEBHOOK_URL` собирает `start:render` из `RENDER_EXTERNAL_URL`. Специфику Render в код не тащить. Версия Node — `NODE_VERSION` в `render.yaml`.
+
 Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/pharmacy` — просит геолокацию; любое сообщение с геолокацией → 5 ближайших аптек + venue (Geoapify Places), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
 
 ## Архитектура: Separation of Concerns + 3 слоя (без инверсии зависимостей)
