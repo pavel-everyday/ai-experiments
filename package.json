@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.9.0",
   "scripts": {
     "start": "node --env-file=.env index.mjs",
+    "start:render": "WEBHOOK_URL=$RENDER_EXTERNAL_URL/telegram/webhook node --env-file=/etc/secrets/.env index.mjs",
     "dev": "node --env-file=.env --watch --inspect index.mjs",
     "tunnel": "cloudflared tunnel --url http://localhost:${PORT:-3000}",
     "lint": "eslint ."

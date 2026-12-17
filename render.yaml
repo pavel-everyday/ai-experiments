@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# ─── RENDER BLUEPRINT ─────────────────────────────────────────
+# Все настройки сервиса на Render. Менять здесь, не в UI.
+# Исключение — секреты: Dashboard → сервис → Environment → Secret Files → файл `.env`
+# (Render кладёт его в /etc/secrets/.env, описать его в этом файле нельзя).
+services:
+  - type: web
+    name: zog-zog-tg-bot
+    runtime: node
+    # Деплой только из release. В UI при создании Blueprint выбрать эту же ветку
+    branch: release
+    # free засыпает через 15 мин без запросов, просыпается ~1 мин. Без plan Render возьмёт платный
+    plan: free
+    # region и type после создания сервиса поменять нельзя
+    region: frankfurt
+    # Нужная версия pnpm — packageManager в package.json
+    buildCommand: pnpm install --frozen-lockfile --prod
+    # Не `node --run`: он не передаёт SIGTERM процессу бота
+    startCommand: pnpm start:render
+    healthCheckPath: /ping
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 24.18.0
+    # PORT и RENDER_EXTERNAL_URL Render задаёт сам, WEBHOOK_URL собирает скрипт start:render
