@@ -1,9 +1,12 @@
-import { telegramBotApiAdapter } from '../adapters/telegramBotApiAdapter.mjs';
-
 // ─── APPLICATION LAYER ────────────────────────────────────────
-// Общий ответ, когда команда упала с непредвиденной ошибкой. Один на все команды.
+// Команда упала с непредвиденной ошибкой. Один результат на все команды.
+// Текст — в commandErrorPresenter.
+export const COMMAND_ERRORS = {
+  UNEXPECTED: 'UNEXPECTED',
+};
+
 export const commandErrorService = {
-  replyUnexpectedError(chatId) {
-    return telegramBotApiAdapter.sendMessage(chatId, '😵 Что-то пошло не так. Попробуйте позже.');
+  getUnexpectedError() {
+    return { ok: false, error: COMMAND_ERRORS.UNEXPECTED };
   },
 };

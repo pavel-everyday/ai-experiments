@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 // Новый звук = положить mp3 в папку + строка в sounds.json.
 const SOUNDS_DIR = new URL('../assets/zogzog-sounds/', import.meta.url);
 
-export const zogzogSoundLibraryAdapter = {
+export const zogzogSoundRepository = {
   sounds: null, // список читаем с диска один раз
 
   // [{ file, title, performer, filePath }]

@@ -1,4 +1,4 @@
-import { env } from '../config/env.mjs';
+import { config } from '../config/config.mjs';
 
 // ─── ADAPTERS LAYER ───────────────────────────────────────────
 // Только вызовы weatherapi.com. Логики бота нет.
@@ -7,11 +7,11 @@ export const WEATHER_API_ERRORS = {
   LOCATION_NOT_FOUND: 1006,
 };
 
-export const weatherApiAdapter = {
+export const weatherApiClient = {
   // Текущая погода. lang=ru — описание погоды на русском
   async getCurrentWeather(city) {
     const url = new URL('https://api.weatherapi.com/v1/current.json');
-    url.searchParams.set('key', env.weatherApiKey);
+    url.searchParams.set('key', config.weatherApiKey);
     url.searchParams.set('q', city);
     url.searchParams.set('lang', 'ru');
 

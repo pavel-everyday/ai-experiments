@@ -1,9 +1,7 @@
-import { telegramBotApiAdapter } from '../adapters/telegramBotApiAdapter.mjs';
-
 // ─── APPLICATION LAYER ────────────────────────────────────────
-// Логика команды /ping: что ответить
+// Логика команды /ping: бот жив. Текст ответа — в pingPresenter.
 export const pingCommandService = {
-  replyPong(chatId) {
-    return telegramBotApiAdapter.sendMessage(chatId, 'pong 🏓');
+  getPong() {
+    return { ok: true };
   },
 };
