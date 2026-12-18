@@ -9,7 +9,7 @@ Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-s
 
 Деплой: Render, все настройки в `render.yaml` (не в UI). Старт — скрипт `start:render`. Секреты — Secret File `.env` в Dashboard → `/etc/secrets/.env`. `PORT` Render задаёт сам, `WEBHOOK_URL` собирает `start:render` из `RENDER_EXTERNAL_URL`. Специфику Render в код не тащить. Версия Node — `NODE_VERSION` в `render.yaml`.
 
-Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/pharmacy` — просит геолокацию; любое сообщение с геолокацией → 5 ближайших аптек + venue (Geoapify Places), `/joke [категория]` — шутка (JokeAPI, без ключа), `/dog` — случайное фото собаки (Dog CEO, без ключа), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
+Роуты: `GET /ping`, `GET /health` (статус + минуты со старта), `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/pharmacy` — просит геолокацию; любое сообщение с геолокацией → 5 ближайших аптек + venue (Geoapify Places), `/joke [категория]` — шутка (JokeAPI, без ключа), `/dog` — случайное фото собаки (Dog CEO, без ключа), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
 
 ## Архитектура: Separation of Concerns + 3 слоя (без инверсии зависимостей)
 
@@ -25,7 +25,7 @@ index.mjs → presentation → application → adapters
 config/config.mjs                                 единственное место, где читаем process.env (.env)
 presentation/
   http-server/httpServer.mjs                      обвязка Hono: группы роутов, 404, порт
-  http-server/healthCheckRoutes.mjs               GET /ping
+  http-server/healthCheckRoutes.mjs               GET /ping, GET /health
   telegram-webhook/telegramWebhookRoutes.mjs      POST /telegram/webhook → command router
   telegram-webhook/verifyTelegramSecretMiddleware.mjs  проверка секрета Telegram
   telegram-webhook/telegramBotStartup.mjs         при старте: вебхук + меню команд, логи
