@@ -9,12 +9,23 @@ import { weatherCommand } from './weatherCommand.mjs';
 import { convertCommand } from './convertCommand.mjs';
 import { zogzogCommand } from './zogzogCommand.mjs';
 import { pharmacyCommand } from './pharmacyCommand.mjs';
+import { jokeCommand } from './jokeCommand.mjs';
+import { dogCommand } from './dogCommand.mjs';
 
 // ─── PRESENTATION: TELEGRAM COMMAND ROUTER ────────────────────
 // Апдейт → нужная команда → ответ в Telegram. Новая команда = новый файл *Command.mjs + строка в COMMANDS.
 // Каждая команда: *Service (данные) → *Presenter (ответ) → sendReply() отсюда.
 // Порядок = порядок в списке команд и в меню: сначала команды из spec FR-4, потом остальные
-const COMMANDS = [startCommand, convertCommand, weatherCommand, pharmacyCommand, pingCommand, zogzogCommand];
+const COMMANDS = [
+  startCommand,
+  convertCommand,
+  weatherCommand,
+  pharmacyCommand,
+  jokeCommand,
+  dogCommand,
+  pingCommand,
+  zogzogCommand,
+];
 
 // Пробелы/табы/переносы подряд (1+) — разделитель между командой и аргументами
 const WHITESPACE_SEPARATOR_REGEX = /\s+/;
@@ -77,6 +88,7 @@ export const telegramCommandRouter = {
   //   { text, requestLocationButton?, removeKeyboard? }
   //   { audio: { filePath, title, performer, caption } }
   //   { venue: { latitude, longitude, title, address } }
+  //   { photo: { url }, fallback } — fallback: ответ, если Telegram не принял фото
   //   { messages: [ответ, ответ, ...] } — несколько сообщений по очереди
   async sendReply(chatId, reply) {
     if (reply.messages) {
@@ -85,7 +97,18 @@ export const telegramCommandRouter = {
     }
     if (reply.audio) return telegramBotApiClient.sendAudio(chatId, reply.audio);
     if (reply.venue) return telegramBotApiClient.sendVenue(chatId, reply.venue);
+    if (reply.photo) return this.sendPhotoReply(chatId, reply);
     const { text, requestLocationButton, removeKeyboard } = reply;
     return telegramBotApiClient.sendMessage(chatId, text, { requestLocationButton, removeKeyboard });
+  },
+
+  // Свой catch: у неотправленного фото свой текст, а не общий «Что-то пошло не так» (spec 05-dog FR-2)
+  async sendPhotoReply(chatId, { photo, fallback }) {
+    try {
+      await telegramBotApiClient.sendPhoto(chatId, photo);
+    } catch (err) {
+      console.error(`Фото не отправлено (${photo.url}):`, err.message);
+      await this.sendReply(chatId, fallback);
+    }
   },
 };

@@ -11,7 +11,7 @@ export const httpServer = {
   createApp() {
     const app = new Hono();
 
-    app.route('/', healthCheckRoutes); //        → GET  /ping
+    app.route('/', healthCheckRoutes); //        → GET  /ping, /health
     app.route('/telegram', telegramWebhookRoutes); // → POST /telegram/webhook
 
     // Неизвестный путь или метод
@@ -26,7 +26,7 @@ export const httpServer = {
 
   start() {
     serve({ fetch: this.createApp().fetch, port: config.port }, (info) => {
-      console.log(`Сервер: http://localhost:${info.port}  (GET /ping)`);
+      console.log(`Сервер: http://localhost:${info.port}  (GET /ping, /health)`);
       // Порт уже слушается — можно говорить Telegram, куда слать апдейты
       telegramBotStartup.run();
     });
