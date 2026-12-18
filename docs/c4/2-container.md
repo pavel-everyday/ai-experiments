@@ -1,7 +1,7 @@
 # Weather Bot — C4 Container
 
 C4 уровень 2 — Container: из чего состоит система.
-🆕 — фича аптек, спека [03-pharmacy](../specs/03-pharmacy/03-pharmacy.md). Новых контейнеров нет: аптеки живут в том же Bot server, бот ничего не хранит.
+🆕 — фича шуток, спека [04-joke](../specs/04-joke/04-joke.md). Новых контейнеров нет: шутки живут в том же Bot server, ключ не нужен.
 
 ```mermaid
 flowchart TB
@@ -9,24 +9,26 @@ flowchart TB
     dev["👤 <b>Разработчик</b><br/><small>Проверяет сервер</small>"]
 
     telegram["<b>Telegram</b><br/><small>Bot API</small>"]
-    tunnel["<b>Cloudflare Tunnel</b><br/><small>cloudflared, только dev:<br/>публичный HTTPS → localhost</small>"]
+    tunnel["<b>Публичный HTTPS</b><br/><small>Туннель до локальной машины (cloudflared)<br/>или хостинг (Render)</small>"]
     weatherApi["<b>WeatherAPI.com</b><br/><small>current.json</small>"]
     frankfurter["<b>Frankfurter</b><br/><small>api.frankfurter.dev/v2/rate</small>"]
-    geoapify["<b>🆕 Geoapify Places</b><br/><small>api.geoapify.com/v2/places</small>"]
+    geoapify["<b>Geoapify Places</b><br/><small>api.geoapify.com/v2/places</small>"]
+    jokeApi["<b>🆕 JokeAPI</b><br/><small>v2.jokeapi.dev/joke</small>"]
 
     subgraph botSystem["Weather Bot"]
-        server["<b>Bot server</b><br/><small>[Node.js 20, Hono]</small><br/><small>HTTP-сервер + логика бота, 3 слоя</small>"]
-        env[("<b>.env</b><br/><small>[Файлы]</small><br/><small>Токен, секрет вебхука, ключ WeatherAPI,<br/>🆕 ключ Geoapify</small>")]
+        server["<b>Bot server</b><br/><small>[Node.js 24, Hono]</small><br/><small>HTTP-сервер + логика бота, 3 слоя</small>"]
+        env[("<b>.env</b><br/><small>[Файл]</small><br/><small>Токен, секрет вебхука, <br/>ключи WeatherAPI и Geoapify</small>")]
         sounds[("<b>assets/zogzog-sounds</b><br/><small>[mp3 + sounds.json]</small><br/><small>Звуки для /zogzog</small>")]
     end
 
     user -- "Команды" --> telegram
     telegram -- "POST /telegram/webhook<br/>[HTTPS]" --> tunnel
-    tunnel -- "Проксирует<br/>[HTTP :3000]" --> server
-    server -- "sendMessage, sendAudio, 🆕 sendVenue,<br/>setWebhook, setMyCommands<br/>[HTTPS]" --> telegram
+    tunnel -- "Проксирует<br/>[HTTP :PORT]" --> server
+    server -- "sendMessage, sendAudio, sendVenue,<br/>setWebhook, setMyCommands<br/>[HTTPS]" --> telegram
     server -- "Текущая погода<br/>[HTTPS / JSON]" --> weatherApi
     server -- "Курс валют<br/>[HTTPS / JSON]" --> frankfurter
-    server -- "🆕 5 ближайших аптек<br/>[HTTPS / JSON]" --> geoapify
+    server -- "5 ближайших аптек<br/>[HTTPS / JSON]" --> geoapify
+    server -- "🆕 Случайная шутка<br/>[HTTPS / JSON]" --> jokeApi
     server -- "Читает при старте" --> env
     server -- "Читает mp3" --> sounds
     dev -- "GET /ping<br/>[HTTP]" --> server
@@ -36,11 +38,11 @@ flowchart TB
     classDef ext fill:#4a4a4a,stroke:#999,color:#fff
     class user,dev person
     class server,env,sounds container
-    class telegram,tunnel,weatherApi,frankfurter,geoapify ext
+    class telegram,tunnel,weatherApi,frankfurter,geoapify,jokeApi ext
     style botSystem fill:none,stroke:#444,stroke-dasharray:5 5
-    %% 🆕 фича аптек (03-pharmacy): зелёная пунктирная рамка — новый блок, зелёная стрелка — новая/изменённая связь
-    style geoapify stroke:#4caf50,stroke-width:3px,stroke-dasharray:5 5
-    linkStyle 3,6 stroke:#4caf50,stroke-width:2px
+    %% 🆕 фича шуток (04-joke): зелёная пунктирная рамка — новый блок, зелёная стрелка — новая/изменённая связь
+    style jokeApi stroke:#4caf50,stroke-width:3px,stroke-dasharray:5 5
+    linkStyle 7 stroke:#4caf50,stroke-width:2px
 ```
 
-**Легенда:** 🟦 тёмно-синий — человек · 🟦 синий с голубой рамкой — контейнер (цилиндр = хранилище) · ⬛ тёмно-серый — внешняя система · пунктир — граница системы · 🟩 зелёная пунктирная рамка / 🟩 зелёная стрелка — 🆕 новое (фича аптек).
+**Легенда:** 🟦 тёмно-синий — человек · 🟦 синий с голубой рамкой — контейнер (цилиндр = хранилище) · ⬛ тёмно-серый — внешняя система · пунктир — граница системы · 🟩 зелёная пунктирная рамка / 🟩 зелёная стрелка — 🆕 новое (фича шуток).
