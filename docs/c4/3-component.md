@@ -175,6 +175,4 @@ flowchart TB
 - Router до разбора текста проверяет `message.location` (у выбранного места и live-геолокации оно тоже есть) → `pharmacyCommand.handleLocation()`. В лог пишет `<геолокация>`, координаты не пишет.
 - Ответ presenter-а: `{ messages: [...] }` — router шлёт по очереди. `{ venue }` → `sendVenue`. Кнопку 📍 (`requestLocationButton`) и `removeKeyboard` в формат Telegram (`reply_markup`) переводит `telegramBotApiClient`.
 - Перевод часов (`Mo-Fr` → `пн–пт`), м/км и короткий адрес — тексты, поэтому они в `pharmacyPresenter`. Разбор телефонов (`;` → список) — данные, поэтому в `pharmacyCommandService`.
-
-## Открытые вопросы
-- Telegram отклонил фото: по спеке нужен текст «⚠️ Не получилось отправить фото, попробуй ещё раз.», а router сейчас на любую ошибку отправки отвечает «😵 Что-то пошло не так». Где ловить эту ошибку — решить при реализации `/dog`.
+- Telegram не принял фото: `dogPresenter` вместе с `photo` отдаёт `fallback` (текст ошибки). Router ловит ошибку `sendPhoto()` и шлёт `fallback`, а не общий «Что-то пошло не так».

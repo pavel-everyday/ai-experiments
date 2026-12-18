@@ -72,6 +72,11 @@ export const telegramBotApiClient = {
     return this.callApi('sendVenue', { chat_id: chatId, latitude, longitude, title, address });
   },
 
+  // Фото по адресу: картинку скачивает сам Telegram
+  sendPhoto(chatId, { url }) {
+    return this.callApi('sendPhoto', { chat_id: chatId, photo: url });
+  },
+
   // mp3 как аудио-трек: title/performer видны в плеере, caption — подпись под ним
   async sendAudio(chatId, { filePath, title, performer, caption }) {
     const key = String(filePath);

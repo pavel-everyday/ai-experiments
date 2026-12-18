@@ -9,7 +9,7 @@ Telegram-бот на вебхуках. HTTP-сервер — Hono (`@hono/node-s
 
 Деплой: Render, все настройки в `render.yaml` (не в UI). Старт — скрипт `start:render`. Секреты — Secret File `.env` в Dashboard → `/etc/secrets/.env`. `PORT` Render задаёт сам, `WEBHOOK_URL` собирает `start:render` из `RENDER_EXTERNAL_URL`. Специфику Render в код не тащить. Версия Node — `NODE_VERSION` в `render.yaml`.
 
-Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/pharmacy` — просит геолокацию; любое сообщение с геолокацией → 5 ближайших аптек + venue (Geoapify Places), `/joke [категория]` — шутка (JokeAPI, без ключа), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
+Роуты: `GET /ping`, `POST /telegram/webhook`. Команды бота: `/start` — приветствие, `/convert <сумма> <из валюты> <в валюту>` (frankfurter.dev v2, без ключа), `/weather <город>` (weatherapi.com), `/pharmacy` — просит геолокацию; любое сообщение с геолокацией → 5 ближайших аптек + venue (Geoapify Places), `/joke [категория]` — шутка (JokeAPI, без ключа), `/dog` — случайное фото собаки (Dog CEO, без ключа), `/ping`, `/zogzog` — случайный смешной звук из Warcraft (`assets/zogzog-sounds/`, новый звук = mp3 + строка в `sounds.json`). Неизвестная команда, обычный текст, стикер → «Рад буду помочь, выбери команду» + список (spec FR-4).
 
 ## Архитектура: Separation of Concerns + 3 слоя (без инверсии зависимостей)
 
@@ -31,7 +31,7 @@ presentation/
   telegram-webhook/telegramBotStartup.mjs         при старте: вебхук + меню команд, логи
   telegram-commands/telegramCommandRouter.mjs     апдейт → команда → отправка ответа, реестр COMMANDS
   telegram-commands/<name>Command.mjs             одна команда: name, description, handle()
-  telegram-presenters/<name>Presenter.mjs         результат сервиса → ответ { text } / { audio } / { venue } / { messages: [...] }
+  telegram-presenters/<name>Presenter.mjs         результат сервиса → ответ { text } / { audio } / { venue } / { photo, fallback } / { messages: [...] }
   telegram-bot-api/telegramBotApiClient.mjs       fetch к Telegram Bot API (выход бота)
 application/<name>Service.mjs                     логика: что произошло (данные + код ошибки), без текста
 adapters/<service>Client.mjs                      fetch к внешнему API, без логики бота
@@ -50,7 +50,7 @@ assets/                                           статические фай�
 ## Как добавить команду
 
 1. `application/<name>CommandService.mjs` — логика, возвращает `{ ok, ... }` / `{ ok: false, error }`.
-2. `presentation/telegram-presenters/<name>Presenter.mjs` — `present(result)` → `{ text }`, `{ audio }`, `{ venue }` или `{ messages: [...] }` (несколько сообщений). У `{ text }` есть флаги `requestLocationButton` / `removeKeyboard`.
+2. `presentation/telegram-presenters/<name>Presenter.mjs` — `present(result)` → `{ text }`, `{ audio }`, `{ venue }`, `{ photo, fallback }` (`fallback` — ответ, если Telegram не принял фото) или `{ messages: [...] }` (несколько сообщений). У `{ text }` есть флаги `requestLocationButton` / `removeKeyboard`.
 3. `presentation/telegram-commands/<name>Command.mjs` — `{ name, usage?, description, handle(message, args) }`: сервис → presenter → вернуть ответ. `usage` (`<город>`) и `description` видны в ответе по умолчанию и в меню Telegram.
 4. Добавить в `COMMANDS` в `telegramCommandRouter.mjs`. Меню в Telegram обновится само при старте.
 5. Новый внешний API → `adapters/<service>Client.mjs` (пример: `weatherApiClient.mjs`), файлы → `adapters/<name>Repository.mjs`.
