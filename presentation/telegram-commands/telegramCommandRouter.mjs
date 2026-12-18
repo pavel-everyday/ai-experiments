@@ -9,12 +9,13 @@ import { weatherCommand } from './weatherCommand.mjs';
 import { convertCommand } from './convertCommand.mjs';
 import { zogzogCommand } from './zogzogCommand.mjs';
 import { pharmacyCommand } from './pharmacyCommand.mjs';
+import { jokeCommand } from './jokeCommand.mjs';
 
 // ─── PRESENTATION: TELEGRAM COMMAND ROUTER ────────────────────
 // Апдейт → нужная команда → ответ в Telegram. Новая команда = новый файл *Command.mjs + строка в COMMANDS.
 // Каждая команда: *Service (данные) → *Presenter (ответ) → sendReply() отсюда.
 // Порядок = порядок в списке команд и в меню: сначала команды из spec FR-4, потом остальные
-const COMMANDS = [startCommand, convertCommand, weatherCommand, pharmacyCommand, pingCommand, zogzogCommand];
+const COMMANDS = [startCommand, convertCommand, weatherCommand, pharmacyCommand, jokeCommand, pingCommand, zogzogCommand];
 
 // Пробелы/табы/переносы подряд (1+) — разделитель между командой и аргументами
 const WHITESPACE_SEPARATOR_REGEX = /\s+/;
