@@ -1,7 +1,7 @@
 ---
 status: draft
 summary: ТЗ на команды /start и /convert, ответ по умолчанию и конвертацию валют по курсу Frankfurter API.
-related: [02-weather.md]
+related: []
 ---
 # ТЗ: Telegram-бот — команды и конвертация валют
 

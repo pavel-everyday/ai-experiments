@@ -1,7 +1,7 @@
 # Weather Bot — C4 Container
 
 C4 уровень 2 — Container: из чего состоит система.
-🆕 — фича шуток, спека [04-joke](../specs/04-joke/04-joke.md). Новых контейнеров нет: шутки живут в том же Bot server, ключ не нужен.
+🆕 — фича фото собаки, спека [05-dog](../specs/05-dog/05-dog.md). Новых контейнеров нет: фото собак живёт в том же Bot server, ключ не нужен.
 
 ```mermaid
 flowchart TB
@@ -13,7 +13,8 @@ flowchart TB
     weatherApi["<b>WeatherAPI.com</b><br/><small>current.json</small>"]
     frankfurter["<b>Frankfurter</b><br/><small>api.frankfurter.dev/v2/rate</small>"]
     geoapify["<b>Geoapify Places</b><br/><small>api.geoapify.com/v2/places</small>"]
-    jokeApi["<b>🆕 JokeAPI</b><br/><small>v2.jokeapi.dev/joke</small>"]
+    jokeApi["<b>JokeAPI</b><br/><small>v2.jokeapi.dev/joke</small>"]
+    dogApi["<b>🆕 Dog CEO</b><br/><small>dog.ceo/api/breeds/image/random</small>"]
 
     subgraph botSystem["Weather Bot"]
         server["<b>Bot server</b><br/><small>[Node.js 24, Hono]</small><br/><small>HTTP-сервер + логика бота, 3 слоя</small>"]
@@ -24,11 +25,12 @@ flowchart TB
     user -- "Команды" --> telegram
     telegram -- "POST /telegram/webhook<br/>[HTTPS]" --> tunnel
     tunnel -- "Проксирует<br/>[HTTP :PORT]" --> server
-    server -- "sendMessage, sendAudio, sendVenue,<br/>setWebhook, setMyCommands<br/>[HTTPS]" --> telegram
+    server -- "sendMessage, sendAudio, sendVenue, 🆕 sendPhoto,<br/>setWebhook, setMyCommands<br/>[HTTPS]" --> telegram
     server -- "Текущая погода<br/>[HTTPS / JSON]" --> weatherApi
     server -- "Курс валют<br/>[HTTPS / JSON]" --> frankfurter
     server -- "5 ближайших аптек<br/>[HTTPS / JSON]" --> geoapify
-    server -- "🆕 Случайная шутка<br/>[HTTPS / JSON]" --> jokeApi
+    server -- "Случайная шутка<br/>[HTTPS / JSON]" --> jokeApi
+    server -- "🆕 Случайное фото собаки<br/>[HTTPS / JSON]" --> dogApi
     server -- "Читает при старте" --> env
     server -- "Читает mp3" --> sounds
     dev -- "GET /ping<br/>[HTTP]" --> server
@@ -38,11 +40,11 @@ flowchart TB
     classDef ext fill:#4a4a4a,stroke:#999,color:#fff
     class user,dev person
     class server,env,sounds container
-    class telegram,tunnel,weatherApi,frankfurter,geoapify,jokeApi ext
+    class telegram,tunnel,weatherApi,frankfurter,geoapify,jokeApi,dogApi ext
     style botSystem fill:none,stroke:#444,stroke-dasharray:5 5
-    %% 🆕 фича шуток (04-joke): зелёная пунктирная рамка — новый блок, зелёная стрелка — новая/изменённая связь
-    style jokeApi stroke:#4caf50,stroke-width:3px,stroke-dasharray:5 5
-    linkStyle 7 stroke:#4caf50,stroke-width:2px
+    %% 🆕 фича фото собаки (05-dog): зелёная пунктирная рамка — новый блок, зелёная стрелка — новая/изменённая связь
+    style dogApi stroke:#4caf50,stroke-width:3px,stroke-dasharray:5 5
+    linkStyle 3,8 stroke:#4caf50,stroke-width:2px
 ```
 
-**Легенда:** 🟦 тёмно-синий — человек · 🟦 синий с голубой рамкой — контейнер (цилиндр = хранилище) · ⬛ тёмно-серый — внешняя система · пунктир — граница системы · 🟩 зелёная пунктирная рамка / 🟩 зелёная стрелка — 🆕 новое (фича шуток).
+**Легенда:** 🟦 тёмно-синий — человек · 🟦 синий с голубой рамкой — контейнер (цилиндр = хранилище) · ⬛ тёмно-серый — внешняя система · пунктир — граница системы · 🟩 зелёная пунктирная рамка / 🟩 зелёная стрелка — 🆕 новое (фича фото собаки).
